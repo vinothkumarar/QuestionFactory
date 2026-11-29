@@ -30,7 +30,7 @@ def main():
     code=os.environ.get("MASTER_SUBTOPIC_CODE","A1_CH1_ST1")
     count=int(os.environ.get("QUESTION_COUNT","5"))
     level=os.environ.get("QUESTION_DIFFICULTY","S1").strip().upper()
-    level_to_db={"S1":"Easy","S2":"Medium","S3":"Hard","S4":"Elite"}
+    level_to_db={"S1":"S1","S2":"S2","S3":"S3","S4":"S4"}
     if level not in level_to_db:
         raise ValueError("QUESTION_DIFFICULTY must be S1, S2, S3 or S4")
     level_guidance={"S1":"direct concept application, one clear inference",
