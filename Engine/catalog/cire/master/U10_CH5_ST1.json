@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "U10_CH5_ST1_C006",
+      "name": "Monotonicity of an implicitly defined function via sign of dp/dt from implicit differentiation.",
+      "definition": "If y is defined by F(y, t) = 0 with F_y ≠ 0, then dy/dt = −F_t/F_y. The sign of dy/dt determines whether y increases or decreases with t.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C006_QP001",
+          "description": "An implicit relation ln(1 + p) + αp = C − βt (t in a bounded interval) defines p(t). Differentiate implicitly and determine the sign of dp/dt using positivity of the denominator.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C006_QP001_A001",
+              "name": "Implicit-relationship monotonicity via derivative sign and constraint analysis."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C006_QP001_P001",
+              "givens": "A smooth bijective equation linking p and t; parameter domain for t; positivity constraints ensuring F_y > 0.",
+              "unknown": "Interval(s) of the parameter t where p(t) is increasing.",
+              "reasoning_steps": "1) Differentiate implicitly to get dp/dt. 2) Establish denominator sign using p ≥ 0. 3) Conclude the sign of dp/dt. 4) Map sign to increasing/decreasing intervals.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST1_QD617D0872F414175"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C007",
+      "name": "Monotonicity of a pointwise minimum via active-branch analysis and derivative signs.",
+      "definition": "For M(x) = min{f(x), g(x)}, monotonicity on an interval is governed by the monotonicity of the active branch (the smaller of f and g) on subintervals partitioned by crossover points.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C007_QP001",
+          "description": "Two mode-specific cost functions with a switch: find the region where one branch is active (by solving f ≤ g), intersect it with where that branch has negative derivative, and report the resulting interval(s).",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C007_QP001_A001",
+              "name": "Envelope (min) analysis with branch switching and derivative sign investigation."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C007_QP001_P001",
+              "givens": "Two differentiable cost functions; their derivatives; and a definition M(x) = min{f, g}.",
+              "unknown": "All x-intervals where M decreases.",
+              "reasoning_steps": "1) Compute f′ and g′. 2) Solve f ≤ g to locate active branch. 3) Intersect region where active branch has negative derivative. 4) Conclude the decreasing interval(s).",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST1_QC6311AC1FE934056"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C008",
+      "name": "Monotonicity of an average integral via the sign of A′(T) using an inequality between ln(1 + T) and T/(1 + T).",
+      "definition": "If A(T) = (1/T)∫₀ᵀ w(t) dt, then A′(T) = (w(T) − A(T))/T. For decreasing w, A′(T) < 0; more generally, inequalities can compare w(T) and the running average.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C008_QP001",
+          "description": "Given r(t) decreasing, form A(T) and compute A′(T) via closed form; use a functional inequality to determine its sign on the domain.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C008_QP001_A001",
+              "name": "Integral-average monotonicity via derivative and comparison inequality."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C008_QP001_P001",
+              "givens": "A rate r(t) with known analytic integral; T > 0; definition of A(T).",
+              "unknown": "All T where A(T) is decreasing.",
+              "reasoning_steps": "1) Compute A(T). 2) Differentiate to obtain A′(T). 3) Reexpress sign using ln inequalities. 4) Conclude monotonicity on the entire domain.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST1_Q3BB551C8049C4A7B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C009",
+      "name": "Monotonicity of an iteration map derived from Newton’s method via explicit differentiation and sign analysis.",
+      "definition": "To determine whether a differentiable map is increasing or decreasing on an interval, compute its derivative and study the sign over that interval.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C009_QP001",
+          "description": "Given N(x) from Newton’s method, algebraically simplify N, compute N′(x), and classify sign by comparing x to a threshold where N′(x) changes sign.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C009_QP001_A001",
+              "name": "Algorithm-induced mapping analysis with threshold-based derivative sign change."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C009_QP001_P001",
+              "givens": "An explicit differentiable map N(x) defined on x > 0.",
+              "unknown": "Intervals of x where N is increasing.",
+              "reasoning_steps": "1) Simplify N(x) algebraically. 2) Differentiate to obtain N′(x). 3) Solve N′(x) > 0 to find increasing interval(s). 4) Summarize monotonicity on domain partitions.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST1_QFC9E6E1D1EB74DB4"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C010",
+      "name": "Parameter-robust monotonicity via variable substitution that removes the parameter from the derivative’s sign.",
+      "definition": "Sometimes a parametric derivative can be reduced to a parameter-free inequality via substitution; establishing its sign yields monotonicity uniformly in the parameter.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C010_QP001",
+          "description": "Differentiate a ratio with a logarithm, substitute y = 1 + a x to isolate a parameter-free expression, and determine sign using a monotone inequality.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C010_QP001_A001",
+              "name": "Monotonicity by change-of-variable collapse of parameter dependence."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C010_QP001_P001",
+              "givens": "A parametric function G_a on a fixed x-interval; a > 0.",
+              "unknown": "All parameter values a for which G_a is decreasing.",
+              "reasoning_steps": "1) Compute G′_a(x). 2) Substitute y = 1 + a x to factor out parameter. 3) Analyze h(y) = 1 − 1/y − ln y via derivative sign. 4) Conclude negativity of G′_a and hence monotonicity for all a > 0.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST1_Q7A5ABBDA2A0A48DF"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
