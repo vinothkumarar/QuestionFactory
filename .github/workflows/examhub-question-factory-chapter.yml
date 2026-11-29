@@ -99,7 +99,25 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add Engine/catalog/cire/master
             git commit -m "Persist discovered CIRE QP possibilities and accepted coverage"
-            git push origin HEAD:main
+            # The workflow may have started before other commits reached main.
+            # Rebase the generated catalog changes onto the latest remote head.
+            # Never force-push and never silently discard generated catalog data.
+            for attempt in 1 2 3; do
+              git fetch origin main
+              if git rebase origin/main; then
+                if git push origin HEAD:main; then
+                  echo "CIRE catalog persisted on attempt $attempt."
+                  exit 0
+                fi
+                echo "Remote main advanced during push; retrying."
+              else
+                git rebase --abort || true
+                echo "::error::Catalog rebase conflict. Generated changes are preserved in the workflow checkout; review the uploaded artifacts before regenerating."
+                exit 1
+              fi
+            done
+            echo "::error::Catalog push failed after 3 attempts; do not regenerate already inserted questions."
+            exit 1
           else
             echo "No catalog changes to persist."
           fi
