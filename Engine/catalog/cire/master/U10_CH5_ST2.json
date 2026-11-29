@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "U10_CH5_ST2_C006",
+      "name": "Cost minimization for a solid with a fixed volume under heterogeneous area costs",
+      "definition": "For a body with fixed volume, minimizing a weighted surface-area cost reduces to single-variable optimization after substituting the volume constraint. When weights (cost rates) make different components equally weighted, the extremal shape often satisfies a proportionality relation between dimensions.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C006_QP001",
+          "description": "Given an open-top cylinder with fixed volume and distinct (but effectively equalized) area costs for side and base, eliminate h using V = πr^2h, minimize S(r) ∝ 2πrh + πr^2 to obtain the optimal ratio h:r.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C006_QP001_A001",
+              "name": "Constrained optimization via substitution and curvature analysis"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C006_QP001_P001",
+              "givens": "Open-top cylinder; fixed volume; side and base cost rates; a wastage factor altering one cost rate",
+              "unknown": "The optimal ratio of height to radius minimizing total cost",
+              "reasoning_steps": "1) Incorporate wastage into base cost; observe equal effective rates. 2) Express total cost proportional to surface area. 3) Substitute volume constraint to express cost in terms of r. 4) Differentiate, find r, and deduce h:r.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST2_Q507E3DD6736A4E6A"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C007",
+      "name": "Minimax placement on a line with heterogeneous speeds using equalization of competing linear risks",
+      "definition": "To minimize the maximum of two convex piecewise-linear functions on an interval, the optimum occurs where the two are equal (if that intersection lies in the interval), otherwise at a boundary. For travel times with different speeds, equalizing times balances the worst case.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C007_QP001",
+          "description": "Given two points on a line, with distinct travel speeds to a facility, minimize the maximum of the two travel times by solving |x − a|/v1 = |b − x|/v2 within the segment and verifying feasibility; otherwise compare endpoints.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C007_QP001_A001",
+              "name": "Minimax optimization via case analysis and equalization"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C007_QP001_P001",
+              "givens": "Two source positions on a segment; different travel speeds; the facility must be located on the segment",
+              "unknown": "The facility location x that minimizes the maximum of the two travel times",
+              "reasoning_steps": "1) Assume x between the two sources so absolute values drop. 2) Set the two times equal and solve for x. 3) Check that x lies in the interval; if not, evaluate endpoints. 4) Conclude the minimizing x.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST2_QA232F245D97248BD"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C008",
+      "name": "Average cost minimization using derivative of a rational objective formed from a quadratic total cost",
+      "definition": "Minimizing average cost AC = C/q often turns a quadratic total cost into a sum A q + B/q + constant; the derivative condition A − B/q^2 = 0 yields a unique minimizing output.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C008_QP001",
+          "description": "Given a quadratic total cost function, form AC(q) = C(q)/q, compute AC'(q), set to zero, and solve for q > 0; verify minimum via second derivative positivity.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C008_QP001_A001",
+              "name": "Optimization of an economic objective via structural transformation and curvature check"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C008_QP001_P001",
+              "givens": "Quadratic total cost with fixed cost and linear term; definition of average cost",
+              "unknown": "The output q that minimizes average cost",
+              "reasoning_steps": "1) Express AC as A q + B/q + constant. 2) Differentiate and set to zero. 3) Solve for q and confirm convexity ensures a minimum.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST2_QB9D9E78B92E6474C"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C009",
+      "name": "Geometric maximization under a spherical constraint via single-variable reduction",
+      "definition": "For a cone inscribed in a sphere, expressing the cone radius in terms of its height using the sphere equation enables a single-variable volume function; standard derivative tests yield the maximizing dimension.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C009_QP001",
+          "description": "Relate r and h using r^2 = R^2 − (R − h)^2, form V(h) = (1/3)π(2Rh − h^2)h, differentiate, solve V'(h) = 0 for h, and verify with V''(h) < 0.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C009_QP001_A001",
+              "name": "Geometric optimization via algebraic parameterization and derivative test"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C009_QP001_P001",
+              "givens": "Sphere radius; cone axis aligned to sphere diameter; cone volume formula",
+              "unknown": "The cone height that maximizes volume",
+              "reasoning_steps": "1) Parameterize r in terms of h from the sphere constraint. 2) Build the volume function in h. 3) Differentiate to find critical points. 4) Use second derivative or monotonicity to confirm a maximum.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST2_Q6555F11AC0AA48C7"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C010",
+      "name": "Least-time path across two media with different speeds and interior versus boundary optimum analysis",
+      "definition": "To minimize total travel time when moving through two media with different speeds, set up time as the sum of distance/speed in each medium as a function of a transition point. Find stationary points by differentiation while respecting domain and possible absolute-value-induced piecewise definitions, and compare with boundary points. The interior optimum satisfies a Snell-like relation between the sines of approach angles and the ratio of speeds.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C010_QP001",
+          "description": "Given a river of width W and a target B located D along the opposite bank from the perpendicular to the start A, with speeds v_w on water and v_l on land, choose the landing point L at distance x from the perpendicular to minimize T(x) = √(W^2 + x^2)/v_w + |D − x|/v_l. Solve dT/dx = 0 on the relevant interval to get x/√(W^2 + x^2) = v_w/v_l, then verify feasibility x ∈ [0, D] and compare with endpoints.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C010_QP001_A001",
+              "name": "Least-time path with mixed media (Snell analogue) and endpoint feasibility check"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C010_QP001_P001",
+              "givens": "- Perpendicular river width between two banks; - Horizontal separation along the far bank between the perpendicular foot and the destination; - Constant speeds in water and on land; - Straight segments in each medium.",
+              "unknown": "The horizontal offset along the far bank at which to land to minimize the total travel time.",
+              "reasoning_steps": "- Express total time as sum of time in water and on land as a function of landing offset x; - Handle the absolute value by restricting to a natural interval and/or splitting cases; - Differentiate and set derivative to zero to find an interior critical point, yielding a trigonometric (Snell-like) condition; - Check convexity or second derivative for a minimum; - Verify that the critical point lies in the feasible interval; otherwise, pick the nearest boundary; - Conclude the optimal x and map it back to a concrete distance.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST2_Q8BBD51232E6C44F0"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
