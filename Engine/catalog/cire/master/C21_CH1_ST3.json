@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "C21_CH1_ST3_C006",
+      "name": "Keto–enol tautomerism and factors governing enol stability",
+      "definition": "Tautomerism is a dynamic equilibrium between constitutional isomers that differ by the position of a proton and a π bond; enol stability increases with conjugation and intramolecular H‑bonding.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C006_QP001",
+          "description": "Given multiple carbonyl compounds, determine which has the highest equilibrium enol fraction by first identifying those capable of enolization and then comparing stabilization factors (conjugation and intramolecular H‑bonding).",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C006_QP001_A001",
+              "name": "Multi-criteria comparison leading to selection"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C006_QP001_P001",
+              "givens": "A set of carbonyl compounds with differing ability to form conjugated, H‑bonded enol tautomers.",
+              "unknown": "Which compound will have the largest enol fraction at equilibrium.",
+              "reasoning_steps": "1) Identify which structures can form enols. 2) Rank their enol stabilization via resonance and intramolecular H‑bonding to predict the highest enol content.",
+              "difficulty": "S2",
+              "question_codes": [
+                "C21_CH1_ST3_Q1E5A312D05C041FC"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C007",
+      "name": "Classification of stereoisomeric relationships (enantiomers, diastereomers, meso)",
+      "definition": "Enantiomers are non‑superimposable mirror images differing at every stereocenter; diastereomers are stereoisomers not related as mirror images; meso compounds contain stereocenters but are achiral due to an internal plane of symmetry.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C007_QP001",
+          "description": "Given stereochemical labels for a compound with two stereocenters, identify which pair constitutes enantiomers by comparing inversion at all stereocenters and recognizing meso identity where applicable.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C007_QP001_A001",
+              "name": "Relationship classification via multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C007_QP001_P001",
+              "givens": "Labeled stereoisomers of a single molecule with two stereocenters (R/S configurations).",
+              "unknown": "Which specific pair is related as enantiomers.",
+              "reasoning_steps": "1) Determine whether all stereocenters are inverted between the pair. 2) Exclude meso identity and diastereomeric relationships to isolate the enantiomeric pair.",
+              "difficulty": "S2",
+              "question_codes": [
+                "C21_CH1_ST3_QCFBC3A83F2344EFE"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C008",
+      "name": "Conformational isomerism and relative stability in alkanes",
+      "definition": "Conformers interconvert by rotation about σ bonds; their relative stabilities depend on torsional and steric interactions, with staggered conformations generally more stable than eclipsed.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C008_QP001",
+          "description": "Identify the lowest-energy conformer among verbal descriptions of Newman-projection relationships by ranking steric/torsional interactions.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C008_QP001_A001",
+              "name": "Comparison using ordered stability criteria"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C008_QP001_P001",
+              "givens": "Descriptions of four conformations of n-butane defined by dihedral angles and eclipsing/gauche interactions.",
+              "unknown": "Which conformation has the minimum potential energy.",
+              "reasoning_steps": "1) Recognize interaction types in each conformation (anti, gauche, eclipsed). 2) Rank them by steric/torsional strain to select the lowest-energy one.",
+              "difficulty": "S2",
+              "question_codes": [
+                "C21_CH1_ST3_Q7A9E5970968D44D3"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C009",
+      "name": "Counting stereoisomers with consideration of meso forms due to internal symmetry",
+      "definition": "For n stereocenters, the maximum number of stereoisomers is 2^n, but internal planes or centers of symmetry can reduce this count by generating meso forms.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C009_QP001",
+          "description": "Given a symmetric molecule with two stereocenters, determine total stereoisomer count by applying 2^n and then checking for meso reduction due to internal symmetry.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C009_QP001_A001",
+              "name": "Combinatorial count with symmetry correction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C009_QP001_P001",
+              "givens": "A molecule with two chiral centers and a symmetric substitution pattern.",
+              "unknown": "The total number of stereoisomers including any meso form.",
+              "reasoning_steps": "1) Identify the number of stereocenters and compute 2^n. 2) Analyze internal symmetry to account for a meso form and adjust the count.",
+              "difficulty": "S2",
+              "question_codes": [
+                "C21_CH1_ST3_Q7F7013733EB340CA"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C010",
+      "name": "Recognition of tautomerism beyond keto–enol (nitro ⇌ aci-nitro tautomerism)",
+      "definition": "Tautomerism is a dynamic isomerism in which constitutional isomers interconvert via intramolecular proton transfer accompanied by a shift of a double bond, preserving the carbon skeleton and overall formula (e.g., keto–enol, nitro–aci-nitro, amide–imidic acid).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C010_QP001",
+          "description": "Given four candidate pairs of compounds described by names/formulas, determine which pair are related by a 1,3-prototropic shift (tautomerism) rather than by a change in functional group, connectivity, or simple alkyl redistribution.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C010_QP001_A001",
+              "name": "Multi-step deduction via property and mechanism check"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C010_QP001_P001",
+              "givens": "A list of four distinct pairs of organic compounds across different functional classes, each pair sharing the same molecular formula but differing in structure.",
+              "unknown": "Which pair specifically are tautomers (interconvert via proton shift and π-bond relocation without changing the carbon skeleton).",
+              "reasoning_steps": "- Step 1: For each pair, assess whether a feasible intramolecular proton shift with accompanying π-bond relocation exists (look for enolizable positions or known tautomeric systems like nitro–aci-nitro).\n- Step 2: Exclude pairs that are merely functional group isomers, metamers/positional variants, or connectivity (skeletal) isomers, and select the pair that fits tautomerism.",
+              "difficulty": "S2",
+              "question_codes": [
+                "C21_CH1_ST3_Q7941F034C0824339"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
