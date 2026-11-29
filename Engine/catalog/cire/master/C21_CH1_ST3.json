@@ -620,6 +620,192 @@
           ]
         }
       ]
+    },
+    {
+      "id": "C21_CH1_ST3_C021",
+      "name": "Ring–chain isomerism (hemiacetal formation)",
+      "definition": "Ring–chain isomers interconvert between an open-chain hydroxy‑carbonyl form and a cyclic hemiacetal/hemiketal through intramolecular addition.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C021_QP001",
+          "description": "Present four candidate pairs and ask which pair interconverts by intramolecular hemiacetal formation (ring–chain isomerism).",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C021_QP001_A001",
+              "name": "classification by interconversion mechanism"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C021_QP001_P001",
+              "givens": "Names/structures of pairs that differ by functional group, position of substituents, anomeric configuration, or ring closure.",
+              "unknown": "Which pair are ring–chain isomers.",
+              "reasoning_steps": "Identify hydroxy‑carbonyl pairing capable of 5‑membered ring closure; rule out pairs that represent different functional groups, positions, or anomeric differences.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q8A354468E6744436"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C022",
+      "name": "Geometrical isomerism in cycloalkanes",
+      "definition": "Rings with two substituents on different ring carbons can give cis–trans isomers due to restricted rotation and defined facial orientation.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C022_QP001",
+          "description": "Offer several ring-substituted structures and ask which has two substituents capable of being on the same or opposite ring faces.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C022_QP001_A001",
+              "name": "counterexample identification"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C022_QP001_P001",
+              "givens": "Names depicting positions and multiplicity of substituents on small rings.",
+              "unknown": "Which compound supports cis–trans isomerism.",
+              "reasoning_steps": "Check for two non-geminal substituents; ensure ring rigidity prevents interconversion by rotation; eliminate mono- or geminally substituted cases.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_QA32DE044DAEE4F0D"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C023",
+      "name": "Geometrical isomerism in imines (C=N E/Z)",
+      "definition": "C=N double bonds can exhibit E/Z isomerism when each double-bond atom is connected to two different priority groups (with the N-lone pair counted on nitrogen).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C023_QP001",
+          "description": "Provide several imines and ask which lacks E/Z due to identical substituents at carbon or nitrogen.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C023_QP001_A001",
+              "name": "rule application with exception handling"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C023_QP001_P001",
+              "givens": "Names/formulas of imines with varying substitution patterns at the carbon and nitrogen.",
+              "unknown": "Identify the one that cannot exhibit E/Z isomerism.",
+              "reasoning_steps": "Check substituent sets at C and N for identity; if either side has identical groups, eliminate E/Z; otherwise, E/Z possible.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_QDC61943670D7406E"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C024",
+      "name": "Chirality in disubstituted cyclopropanes",
+      "definition": "Small rings can exhibit chirality or meso character depending on substituent placement and ring symmetry; trans‑1,2‑disubstitution in cyclopropane with identical groups is meso.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C024_QP001",
+          "description": "Present cis/trans options for a specific disubstituted cyclopropane and ask which is achiral.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C024_QP001_A001",
+              "name": "property determination via symmetry recognition"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C024_QP001_P001",
+              "givens": "Identification of cis and trans configurations for 1,2-dimethylcyclopropane.",
+              "unknown": "Which configuration is achiral.",
+              "reasoning_steps": "Assess presence or absence of internal symmetry in each configuration; infer chirality vs meso.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q15F776B454454892"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C025",
+      "name": "Enumeration of chain isomers for alkanes",
+      "definition": "Chain isomerism arises from different carbon skeleton branching while keeping the same molecular formula and functional group.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C025_QP001",
+          "description": "Ask for the count of distinct carbon skeletons for a given alkane formula.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C025_QP001_A001",
+              "name": "combinatorial count with structural variation"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C025_QP001_P001",
+              "givens": "Molecular formula of a simple alkane (C6H14).",
+              "unknown": "Number of unique carbon skeleton arrangements.",
+              "reasoning_steps": "Systematically list linear and branched skeletons; ensure no duplicates by symmetry; count unique structures.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_QC670555BC74E49E1"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C026",
+      "name": "Classification of stereochemical relationships",
+      "definition": "Diastereomers are stereoisomers that are not related as mirror images; enantiomers are non-superimposable mirror images.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C026_QP001",
+          "description": "Provide two named stereoisomers of a compound with multiple stereocenters and ask for their relationship.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C026_QP001_A001",
+              "name": "classification via definition recall"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C026_QP001_P001",
+              "givens": "Configuration labels for two stereoisomers: one meso, one with assigned absolute configurations.",
+              "unknown": "Identify whether the pair are enantiomers, diastereomers, identical, or conformers.",
+              "reasoning_steps": "Recognize meso as achiral; compare with a chiral diastereomer; conclude they are not mirror images and thus diastereomers.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q1DBA6E7FE1B048AA"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
