@@ -1,0 +1,160 @@
+{
+  "subtopic": "U10_CH5_ST3",
+  "concepts": [
+    {
+      "id": "U10_CH5_ST3_C001",
+      "name": "Normal through a given point to a curve; transforming the normal condition into an algebraic equation in x and aggregating symmetric solutions.",
+      "definition": "The normal to a curve at a point is the line perpendicular to the tangent at that point. If the normal passes through a fixed point, its slope equals the slope of the line joining the point of tangency to the fixed point, leading to an equation linking coordinates and derivatives.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C001_QP001",
+          "description": "Given a specific curve y = f(x) and a fixed external point (origin), find all points on the curve where the normal passes through the fixed point; then compute a symmetric aggregate (sum of squares of x-coordinates) of those solutions.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C001_QP001_A001",
+              "name": "Reverse inference via normal-passing-through-point constraint, followed by symmetric polynomial aggregation."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C001_QP001_P001",
+              "givens": "Curve in explicit form y = f(x); fixed point (0,0).",
+              "unknown": "Aggregate quantity over all normal footpoints (e.g., sum of squares of x-coordinates).",
+              "reasoning_steps": "1) Compute derivative for tangent slope; 2) Set normal slope equal to slope of line joining fixed point and contact point; 3) Reduce to algebraic equation in x^2; 4) Use Vieta relations to compute the required aggregate.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST3_QC11EB81F09764DAD"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C002",
+      "name": "Synthesis of slope-form tangents to two conic sections to determine a common tangent.",
+      "definition": "The equation of a tangent to a curve can be parameterized by slope; imposing tangency to two distinct curves yields simultaneous constraints on slope and intercept that determine the unique common tangent.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C002_QP001",
+          "description": "Given two curves (a right-opening parabola and an upward-opening parabola), find a line y = m x + c that is tangent to both by enforcing discriminant-zero conditions or known slope-form tangents.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C002_QP001_A001",
+              "name": "Multi-curve synthesis using slope form with simultaneous constraints."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C002_QP001_P001",
+              "givens": "Two explicit conic curves with parameters a, b.",
+              "unknown": "Slope m and intercept c of their common tangent.",
+              "reasoning_steps": "1) Write tangency condition for each curve in slope form; 2) Equate intercepts implied by tangency; 3) Solve for m from a cubic relation; 4) Back-substitute to get c; 5) Assemble the tangent equation.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST3_Q4B1DD812B78E4F70"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C003",
+      "name": "Elimination to find the locus of a derived point (midpoint of intercepts) from the tangent line to a curve.",
+      "definition": "A tangent line at a general point on a curve can be used to express derived geometric elements (intercepts, midpoints), and relations on the curve allow elimination of parameters to yield a locus equation.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C003_QP001",
+          "description": "Given a curve and the general tangent at a parameter point, compute intercepts with axes, define a constructed point (midpoint), eliminate the parameter to obtain its locus.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C003_QP001_A001",
+              "name": "Locus via elimination using tangent equation and point-on-curve constraint."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C003_QP001_P001",
+              "givens": "Rectangular hyperbola xy = c^2 and a variable tangency point (x1,y1).",
+              "unknown": "Equation relating coordinates (h,k) of the midpoint of intercepts.",
+              "reasoning_steps": "1) Write tangent at (x1,y1); 2) Compute intercepts with axes; 3) Express midpoint (h,k) in terms of (x1,y1); 4) Use x1 y1 = c^2 to eliminate parameters; 5) Derive the locus equation.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST3_Q6F6EA698445145A7"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C004",
+      "name": "Normal to a parametric curve passing through a given external point; solving a cubic in the parameter.",
+      "definition": "For a parametric curve (x(t), y(t)), the slope of the tangent is (dy/dt)/(dx/dt). The normal is perpendicular to the tangent, and its equation through the parametric point can be used to impose a condition that it passes through a specified external point.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C004_QP001",
+          "description": "Given a parametric curve and an external point, find the parameter value at which the normal passes through the point by forming and solving an algebraic equation in the parameter.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C004_QP001_A001",
+              "name": "Reverse inference from external-point constraint on the normal to determine parameter."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C004_QP001_P001",
+              "givens": "Parametric curve y^2 = 4x with parameterization (t^2, 2t); external point (1,2).",
+              "unknown": "Parameter t of the contact point where the normal passes through the given point.",
+              "reasoning_steps": "1) Compute tangent slope via parametric derivative; 2) Obtain normal slope and equation at (t^2, 2t); 3) Substitute external point coordinates; 4) Solve the resulting cubic for t; 5) Select real root(s).",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST3_QF57734CACBF14016"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C005",
+      "name": "Optimization involving intercepts of a tangent line to a curve to minimize a geometric measure.",
+      "definition": "A tangent at a variable point on a curve has intercepts that depend on the point of tangency. A target geometric quantity formed from these intercepts (such as triangle area) can be expressed as a function of the parameter and minimized using calculus.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C005_QP001",
+          "description": "Given a curve and its tangent at a variable point, express the intercepts with axes, derive the area of the triangle with axes in terms of the tangency parameter, and minimize it for admissible values.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C005_QP001_A001",
+              "name": "Multi-step deduction with derivative-based optimization using tangent intercepts."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C005_QP001_P001",
+              "givens": "Downward opening parabola y = 4 - x^2; tangent at a general positive x = u; first-quadrant intercept constraint.",
+              "unknown": "The minimum possible area of the triangle formed by the tangent and the axes.",
+              "reasoning_steps": "1) Write tangent equation at general point; 2) Compute x- and y-intercepts; 3) Formulate area as a function of parameter; 4) Differentiate and find critical points; 5) Verify admissibility and compute minimal value.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST3_QF9621722BDB648B4"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
