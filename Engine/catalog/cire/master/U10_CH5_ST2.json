@@ -1,0 +1,160 @@
+{
+  "subtopic": "U10_CH5_ST2",
+  "concepts": [
+    {
+      "id": "U10_CH5_ST2_C001",
+      "name": "Profit maximization using derivatives with linear demand and quadratic cost",
+      "definition": "To maximize (or minimize) a differentiable function, set its first derivative to zero to find critical points and use second derivative or concavity to classify and select maxima/minima, verifying feasibility and boundaries as needed.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C001_QP001",
+          "description": "Given linear demand q = a − b p and quadratic cost C(q) = F + c q + d q^2, express profit in p, obtain a concave quadratic, compute vertex p* = −b1/(2a1), and verify domain constraints on p.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C001_QP001_A001",
+              "name": "Optimization of an economic objective with structural substitution and curvature check"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C001_QP001_P001",
+              "givens": "Linear demand parameters (a, b), quadratic-plus-fixed cost parameters (F, c, d), and that all output sells at price p.",
+              "unknown": "The price p that maximizes profit and lies in the feasible demand region.",
+              "reasoning_steps": "1) Substitute demand into revenue and cost to get profit as a function of price. 2) Differentiate profit and set derivative to zero to find critical point. 3) Use second derivative or sign of quadratic coefficient to classify it as a maximum. 4) Check feasibility against demand nonnegativity. 5) Report optimal price.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST2_QEC949E2DE90E40CD"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C002",
+      "name": "Constrained minimization using derivatives with variable elimination",
+      "definition": "To minimize cost under a fixed-area constraint for a rectangle, express one side in terms of the other using the constraint, obtain a single-variable cost function, and use derivative tests to find the minimum.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C002_QP001",
+          "description": "Given area xy = A and perimetric costs c1 on sides x and c2 on sides y, form C(x) = 2c1 x + 2c2 (A/x), differentiate, solve C'(x)=0, verify C''(x)>0, compute y = A/x.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C002_QP001_A001",
+              "name": "Constrained optimization via substitution and curvature analysis"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C002_QP001_P001",
+              "givens": "Fixed area A of a rectangle; unequal per-unit costs c1 and c2 for pairs of opposite sides.",
+              "unknown": "Dimensions (x, y) that minimize the total boundary cost.",
+              "reasoning_steps": "1) Use area constraint to write y = A/x. 2) Substitute into cost to get C(x). 3) Differentiate and solve C'(x) = 0 for x. 4) Use second derivative to confirm a minimum. 5) Compute y and present dimensions.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST2_QAAE6116F41674CC7"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C003",
+      "name": "Global maximization for a piecewise-defined profit function with regional analysis and boundary comparison",
+      "definition": "For piecewise functions, maximize in each region by finding critical points and also checking boundaries, then compare the best values across regions to determine the global optimum.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C003_QP001",
+          "description": "Given two linear demands in different price regimes and linear cost, form profit in each regime, find interior maximizers (quadratic vertices) subject to regime/domain constraints, evaluate boundary at the kink, and select the global maximizer.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C003_QP001_A001",
+              "name": "Piecewise optimization with case-splitting and endpoint checks"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C003_QP001_P001",
+              "givens": "Price threshold P0 splitting demands q1(p) and q2(p); linear production cost; nonnegativity of demand restricting domain.",
+              "unknown": "Price p that yields the maximum overall profit across both regimes.",
+              "reasoning_steps": "1) Derive regional profit quadratics from the piecewise demands. 2) Find and validate each region’s vertex against its domain. 3) Evaluate profit at the threshold boundary. 4) Compare candidate profits and choose the argmax.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST2_Q56D686F4A2B24B86"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C004",
+      "name": "Maximization of a difference of inverse tangent functions (angle of vision problem)",
+      "definition": "To maximize the angle subtended by a segment at a point, differentiate the angle expression and set the derivative to zero; for θ(x) = arctan(a/x) − arctan(b/x) with a > b > 0, the maximum occurs at x = √(ab).",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C004_QP001",
+          "description": "Given heights a and b (a > b > 0) above eye level, maximize θ(x) = arctan(a/x) − arctan(b/x) for x > 0; solve θ'(x)=0 to get x = √(ab), verify it gives a maximum.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C004_QP001_A001",
+              "name": "Application-based maximization via equality of rational derivatives"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C004_QP001_P001",
+              "givens": "Two vertical offsets a and b defining a viewing window; angle function θ(x) as difference of arctangents.",
+              "unknown": "Distance x that maximizes the viewing angle.",
+              "reasoning_steps": "1) Differentiate θ(x). 2) Equate the derivatives, cross-multiply to solve for x^2. 3) Obtain x = √(ab). 4) Argue uniqueness and maximality from monotonicity/second derivative.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST2_Q460AB16CB4594A6B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST2_C005",
+      "name": "Parameter determination using values at stationary points of a cubic",
+      "definition": "Stationary points of a cubic with fixed derivative structure can be evaluated explicitly; setting conditions on their function values yields equations in the parameter to solve.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST2_C005_QP001",
+          "description": "Given f_k(x) with k as parameter and stationary points independent of k, compute f_k at those points, enforce an algebraic condition (e.g., product equals a constant), and solve for k.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST2_C005_QP001_A001",
+              "name": "Reverse inference from extremum values to parameter constraints"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST2_C005_QP001_P001",
+              "givens": "A cubic function with parameter and known locations of stationary points that do not depend on the parameter.",
+              "unknown": "Parameter values satisfying a prescribed relation among extremum values.",
+              "reasoning_steps": "1) Find stationary points from derivative. 2) Evaluate the function at those points in terms of k. 3) Apply the given algebraic condition relating extremum values. 4) Solve the resulting equation for k.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST2_QD72160AEE17843B5"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
