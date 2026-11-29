@@ -1,0 +1,160 @@
+{
+  "subtopic": "C21_CH1_ST3",
+  "concepts": [
+    {
+      "id": "C21_CH1_ST3_C001",
+      "name": "Functional group isomerism identification",
+      "definition": "Functional group isomerism occurs when compounds share a molecular formula but differ in the functional group present (e.g., aldehyde vs ketone, alcohol vs ether, acid vs ester).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C001_QP001",
+          "description": "Given several pairs of named compounds, determine which pair has the same molecular formula but different functional groups.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C001_QP001_A001",
+              "name": "Classification by property (single-correct identification)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C001_QP001_P001",
+              "givens": "A list of compound pairs with varied relationships (chain, position, functional group).",
+              "unknown": "Which pair are functional group isomers.",
+              "reasoning_steps": "For each pair: infer/compute molecular formula; identify functional group; check if same formula with different functional groups.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q9C7F64EE877F49F7"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C002",
+      "name": "Chain isomerism recognition",
+      "definition": "Chain isomerism occurs when compounds share a molecular formula and functional group but have different carbon chain arrangements (branching).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C002_QP001",
+          "description": "Given compound pairs sharing or not sharing formulas, identify the pair with identical functional group but different carbon skeletons.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C002_QP001_A001",
+              "name": "Classification by structure (single-correct identification)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C002_QP001_P001",
+              "givens": "Pairs of common organic compounds of comparable formulas and different relationships.",
+              "unknown": "Which pair differs only in carbon chain arrangement.",
+              "reasoning_steps": "Confirm same molecular formula and same functional group; compare skeletal connectivity to see if branching differs.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_QD66168BD3B694EB8"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C003",
+      "name": "Condition for geometrical isomerism in alkenes",
+      "definition": "Geometrical isomerism arises due to restricted rotation (e.g., C=C) when each doubly bonded carbon carries two different substituents, enabling distinct spatial arrangements (cis/trans or E/Z).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C003_QP001",
+          "description": "Given names of alkenic compounds, identify which fails the substituent-difference condition required for geometrical isomerism.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C003_QP001_A001",
+              "name": "Counterexample identification"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C003_QP001_P001",
+              "givens": "A set of alkenes with varied substitution patterns around the double bond.",
+              "unknown": "Which compound cannot have cis–trans/E–Z isomers.",
+              "reasoning_steps": "For each alkene, check if both sp2 carbons have two distinct substituents; eliminate those that satisfy; select the one that does not.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q629D650872BD44D4"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C004",
+      "name": "Chirality via presence of a stereogenic center",
+      "definition": "A molecule is chiral if it is non-superposable on its mirror image, commonly due to a tetrahedral carbon attached to four different substituents (stereogenic center).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C004_QP001",
+          "description": "Given names of small alcohols/alkanes, determine which contains a carbon with four different substituents.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C004_QP001_A001",
+              "name": "Property determination (single-step inference)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C004_QP001_P001",
+              "givens": "A list of structurally simple molecules with or without a stereocenter.",
+              "unknown": "Which molecule is chiral.",
+              "reasoning_steps": "Identify candidate tetrahedral carbon(s); check for four distinct substituents; confirm lack of internal symmetry leading to achirality.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q11839D3634614698"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C005",
+      "name": "Metamerism in polyvalent functional groups (ethers)",
+      "definition": "Metamerism is a type of isomerism in compounds with a divalent functional group (e.g., –O–, –NH–) where isomers differ in the nature/distribution of alkyl groups around the functional group while retaining the same molecular formula and functional group.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C005_QP001",
+          "description": "Given multiple pairs of compounds including ethers and amines, identify which pair shares the same functional group and formula but differs in alkyl grouping around the polyvalent atom.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C005_QP001_A001",
+              "name": "Relationship classification (single-correct identification)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C005_QP001_P001",
+              "givens": "Pairs of compounds drawn from ethers, alcohols, ketones, and amines with similar formulas.",
+              "unknown": "Which pair are metamers.",
+              "reasoning_steps": "Check each pair for same molecular formula and same functional group; for candidates, compare the distribution of alkyl groups on the polyvalent atom to confirm metamerism.",
+              "difficulty": "S1",
+              "question_codes": [
+                "C21_CH1_ST3_Q2CD4BA13FA0A466E"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
