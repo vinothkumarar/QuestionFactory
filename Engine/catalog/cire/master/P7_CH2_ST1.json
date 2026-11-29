@@ -1,0 +1,160 @@
+{
+  "subtopic": "P7_CH2_ST1",
+  "concepts": [
+    {
+      "id": "P7_CH2_ST1_C001",
+      "name": "Center of pressure on a submerged vertical plane surface",
+      "definition": "In a static fluid, pressure increases linearly with depth, producing a triangular pressure distribution on a vertical plane. The resultant acts at the center of pressure: y_cp = y_cg + I_g/(A·y_cg).",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C001_QP001",
+          "description": "Given width, height, and depth of top edge of a vertical rectangular plate under water, compute the depth of the center of pressure using centroid depth and second moment of area.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C001_QP001_A001",
+              "name": "multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C001_QP001_P001",
+              "givens": "Dimensions of a vertical rectangular surface; depth of its top edge below free surface; fluid density; gravitational acceleration.",
+              "unknown": "Depth of the center of pressure below the free surface.",
+              "reasoning_steps": "1) Find centroid depth; 2) Compute area and centroidal second moment; 3) Apply center of pressure formula y_cp = y_cg + I_g/(A·y_cg).",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q658E941452724882"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C002",
+      "name": "Pressure difference from a differential manometer with immiscible fluids",
+      "definition": "A U-tube manometer relates pressure differences between two points to hydrostatic columns of fluids of differing densities using p + ρ g z constancy along a vertical static column.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C002_QP001",
+          "description": "Given densities of line and manometer fluids, elevation difference of taps, and manometer level difference, compute p_A − p_B via hydrostatic balance.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C002_QP001_A001",
+              "name": "comparison"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C002_QP001_P001",
+              "givens": "Two tap elevations; densities of process and manometer fluids; measured level difference in the manometer; gravitational acceleration.",
+              "unknown": "Pressure difference between two points in the pipeline (p_A − p_B).",
+              "reasoning_steps": "1) Write hydrostatic continuity from A to its interface to the other interface to B; 2) Collect terms in densities and level differences; 3) Evaluate p_A − p_B numerically.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q991AB24EC87C486C"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C003",
+      "name": "Pressure distribution in an accelerating fluid and resultant force on vertical walls",
+      "definition": "In a non-inertial frame with horizontal acceleration, the effective gravity tilts the free surface by a/g, leading to a linear pressure variation along the acceleration direction and modified hydrostatic forces.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C003_QP001",
+          "description": "Given tank dimensions, fill depth, and horizontal acceleration, compute free-surface tilt, new end-wall depths, and the difference of triangular hydrostatic forces on rear and front walls.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C003_QP001_A001",
+              "name": "application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C003_QP001_P001",
+              "givens": "Tank length and width; initial fluid depth; constant horizontal acceleration; gravitational acceleration.",
+              "unknown": "Net additional horizontal hydrostatic force on the rear wall relative to the front wall.",
+              "reasoning_steps": "1) Find free-surface height difference Δh = (a/g)L; 2) Compute new depths at rear and front; 3) Use triangular pressure distribution to compute forces; 4) Subtract to obtain ΔF.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q1A02F96D7C0E4732"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C004",
+      "name": "Pascal’s law with hydrostatic head difference between pistons",
+      "definition": "In a connected fluid, pressure transmits equally, but vertical separation introduces a hydrostatic head term: P_lower = P_upper + ρ g Δz, modifying the force balance in hydraulic systems.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C004_QP001",
+          "description": "Given piston areas, vertical separation, fluid density, and load on the large piston, compute the input force on the lower piston including the hydrostatic term.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C004_QP001_A001",
+              "name": "application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C004_QP001_P001",
+              "givens": "Areas of two pistons; vertical height difference between pistons; fluid density; load on the large piston; gravitational acceleration.",
+              "unknown": "Minimum input force on the small piston to just lift the load.",
+              "reasoning_steps": "1) Write pressure equality corrected for elevation: F1/A1 = F2/A2 + ρ g h; 2) Compute areas and load; 3) Solve for F1.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q965E076BEC6D4A5E"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C005",
+      "name": "Maximum suction head from atmospheric and vapour pressures",
+      "definition": "Suction lifts are limited by atmospheric pressure; the fluid column height is constrained so inlet absolute pressure remains above the vapour pressure to prevent cavitation.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C005_QP001",
+          "description": "Given local atmospheric pressure and vapour pressure, compute the allowable suction head using hydrostatic balance.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C005_QP001_A001",
+              "name": "reverse inference"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C005_QP001_P001",
+              "givens": "Atmospheric pressure; liquid vapour pressure; fluid density; gravitational acceleration.",
+              "unknown": "Maximum allowable suction head before cavitation begins.",
+              "reasoning_steps": "1) Set inlet absolute pressure to vapour pressure at the limit; 2) Apply hydrostatic relation P_atm − ρ g h = P_vap; 3) Solve for h.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_QDC75694E489B4AB1"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
