@@ -6,6 +6,11 @@ on:
         description: Canonical Master Syllabus chapter code (e.g. A1_CH1)
         required: true
         default: A1_CH1
+      all_subtopics:
+        description: Process every subtopic in the chapter (ignores subtopic limit)
+        required: true
+        type: boolean
+        default: false
       subtopic_limit:
         description: Maximum subtopics in this run (1-20)
         required: true
@@ -61,6 +66,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5' }}
       MASTER_CHAPTER_CODE: ${{ inputs.chapter }}
+      ALL_SUBTOPICS: ${{ inputs.all_subtopics }}
       SUBTOPIC_LIMIT: ${{ inputs.subtopic_limit }}
       SUBTOPIC_OFFSET: ${{ inputs.subtopic_offset }}
       EXPECTED_FIRST_SUBTOPIC: ${{ inputs.expected_first_subtopic }}
