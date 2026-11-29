@@ -1,0 +1,23 @@
+name: ExamHub CIRE Catalog Sync
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Engine/catalog/cire/master/**'
+permissions:
+  contents: read
+concurrency:
+  group: examhub-cire-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync all catalog JSON files to Supabase
+        run: python -m Engine.integration.sync_cire_to_supabase
