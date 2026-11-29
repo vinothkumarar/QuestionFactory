@@ -46,11 +46,6 @@ on:
           - S3
           - S4
         default: S1
-      dry_run:
-        description: Validate only; do not insert into Supabase
-        required: true
-        type: boolean
-        default: true
 permissions:
   contents: write
 concurrency:
@@ -73,7 +68,7 @@ jobs:
       QUESTION_COUNT: ${{ inputs.count }}
       QUESTION_DIFFICULTY: ${{ inputs.difficulty }}
       GENERATION_ROUND: ${{ inputs.generation_round }}
-      DRY_RUN: ${{ inputs.dry_run }}
+      DRY_RUN: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -97,7 +92,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Persist CIRE catalog after live generation
-        if: ${{ success() && !inputs.dry_run }}
+        if: ${{ success() && env.DRY_RUN == 'false' }}
         run: |
           if [ -n "$(git status --porcelain -- Engine/catalog/cire/master)" ]; then
             git config user.name "github-actions[bot]"
@@ -110,5 +105,5 @@ jobs:
           fi
 
       - name: Sync CIRE catalog to Supabase
-        if: ${{ success() && !inputs.dry_run }}
+        if: ${{ success() && env.DRY_RUN == 'false' }}
         run: python -m Engine.integration.sync_cire_to_supabase
