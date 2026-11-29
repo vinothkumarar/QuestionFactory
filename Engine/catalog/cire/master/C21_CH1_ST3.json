@@ -465,6 +465,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "C21_CH1_ST3_C016",
+      "name": "Prochirality and topicity (homotopic, enantiotopic, diastereotopic) of nuclei by the substitution test",
+      "definition": "Two identical atoms/groups in a molecule are homotopic if substitution of either gives identical products, enantiotopic if substitution gives enantiomeric products (in an achiral environment), and diastereotopic if substitution gives diastereomeric products. Prochirality refers to such latent stereochemical inequivalence in an achiral substrate.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C016_QP001",
+          "description": "Given two specific molecules with a marked methylene, classify the relationship of its two hydrogens by imagining replacement of each H with D and comparing the stereochemical relationship of the resulting products.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C016_QP001_A001",
+              "name": "Comparison via substitution test and multi-step deduction about resultant stereochemical relationships"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C016_QP001_P001",
+              "givens": "Two concrete structures: an achiral aldehyde (propanal) and a chiral secondary alcohol ((S)-2-butanol), each with a starred methylene carbon.",
+              "unknown": "Whether the two hydrogens at the starred methylene are enantiotopic or diastereotopic in each substrate.",
+              "reasoning_steps": "- Identify presence/absence of a pre-existing stereocenter in each molecule.\n- Perform the mental substitution test (replace one H by D) for each hydrogen.\n- Determine whether the two substituted products are mirror images (enantiomers) or not (diastereomers/identical).\n- Map that outcome to enantiotopic vs diastereotopic classification.",
+              "difficulty": "S4",
+              "question_codes": [
+                "C21_CH1_ST3_QCB75D47D23F546BE"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C017",
+      "name": "Counting positional isomers on symmetric aromatic rings using symmetry equivalence",
+      "definition": "Substituent patterns on benzene are identified up to the ring’s symmetry operations. Monosubstituted benzene reduces distinct positions by mapping pairs (2↔6, 3↔5) and leaving 4 fixed, so positional isomer counts require grouping raw combinations into symmetry-equivalence classes.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C017_QP001",
+          "description": "Ask for the number of distinct disubstitution patterns (two identical substituents added) on a benzene ring already bearing a fixed substituent, requiring symmetry grouping of positional pairs.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C017_QP001_A001",
+              "name": "Combinatorial enumeration with group-symmetry reduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C017_QP001_P001",
+              "givens": "A benzene ring with a fixed substituent at position 1 (benzoic acid), and two identical new substituents (Br) to be placed on remaining positions.",
+              "unknown": "The count of unique positional isomers after considering ring symmetry.",
+              "reasoning_steps": "- Enumerate all unordered position pairs from the five available sites.\n- Identify ring symmetry operations that map positions (2↔6 and 3↔5, with 4 fixed).\n- Group raw pairs into equivalence classes under these symmetry operations.\n- Count the number of distinct classes.",
+              "difficulty": "S4",
+              "question_codes": [
+                "C21_CH1_ST3_QD8297547910C4FD9"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C018",
+      "name": "Inherent chirality in medium‑ring trans‑cycloalkenes (topological/planar chirality without stereocenters)",
+      "definition": "Certain conformationally restricted systems (e.g., trans‑cyclooctene) are chiral due to a helical or topological distortion that removes all improper symmetry elements, yielding enantiomeric conformers that do not interconvert at room temperature.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C018_QP001",
+          "description": "Given a list of specific cyclic and acyclic alkenes, determine which are intrinsically chiral and configurationally stable at 298 K, and which are achiral or not isolable.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C018_QP001_A001",
+              "name": "Screening for a property via multi‑criteria structural and symmetry analysis (conformational constraint, symmetry elements, stability)."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C018_QP001_P001",
+              "givens": "Named structures: cis‑cyclooctene, trans‑cyclooctene, trans‑cyclohexene, E‑1,2‑dichloroethene; temperature 298 K; stability/isolation criterion.",
+              "unknown": "Which listed molecules are chiral and resolvable as enantiomers at room temperature.",
+              "reasoning_steps": "- Identify symmetry elements (mirror plane/inversion) in each structure.\n- Recall conformational constraints and strain in medium vs small rings (e.g., trans‑cyclooctene vs trans‑cyclohexene).\n- Conclude which structure exhibits inherent chirality and configurational stability at 298 K.",
+              "difficulty": "S4",
+              "question_codes": [
+                "C21_CH1_ST3_Q88551FC1B1F347E5"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C019",
+      "name": "Heteroatom‑centered chirality and inversion barriers (S(IV), P(III) vs N(III), S(VI))",
+      "definition": "Pyramidal heteroatoms such as S(IV) in sulfoxides and P(III) in phosphines can be stereogenic and configurationally stable when substitution renders them asymmetric and the inversion barrier is high; N(III) amines typically invert rapidly and sulfones lack a stereogenic center at sulfur.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C019_QP001",
+          "description": "Given four specific heteroatom‑containing compounds, select which have configurationally stable stereogenic centers at 298 K that allow isolation of enantiomers.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C019_QP001_A001",
+              "name": "Multi‑criterion screening using mechanism‑based stability (inversion barriers) and symmetry."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C019_QP001_P001",
+              "givens": "Structures/types: sulfoxide with two different carbon substituents, trialkylamine, mixed‑substituent phosphine, dialkyl sulfone; ambient temperature.",
+              "unknown": "Which members are chiral and resolvable at room temperature.",
+              "reasoning_steps": "- Assess whether the heteroatom can be stereogenic (asymmetry at the atom).\n- Evaluate inversion barriers (N vs S(IV) vs P(III)).\n- Eliminate cases lacking a stereogenic center (sulfone) or those that racemize rapidly (trialkylamine).",
+              "difficulty": "S4",
+              "question_codes": [
+                "C21_CH1_ST3_Q6522609D3AD848F7"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C020",
+      "name": "E/Z assignment in C=N systems (oximes) and its relation to syn/anti; recognition of cases lacking geometrical isomerism due to identical substituents.",
+      "definition": "In C=N systems, CIP E/Z compares the highest‑priority substituent at carbon to that at nitrogen (OH typically outranks the duplicated carbon). Syn/anti in aldoximes relates OH to the carbonyl‑derived substituent R; syn corresponds to Z. If the carbon substituents are identical, E/Z and syn/anti are not defined (only one geometrical form).",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C020_QP001",
+          "description": "Given four specific oximes (two aldoximes, two symmetrical ketoximes), determine where E/Z is applicable and how syn/anti maps onto E/Z.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C020_QP001_A001",
+              "name": "Rule application with exception handling (CIP priority at C=N plus symmetry check)."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C020_QP001_P001",
+              "givens": "Structural formulas of four oximes; requirement to use CIP rules and syn/anti definitions.",
+              "unknown": "Which compounds exhibit E/Z and how syn/anti corresponds; which lack E/Z due to symmetry.",
+              "reasoning_steps": "- For each oxime, check if the two substituents at the carbon of C=N are identical.\n- If not identical (aldoximes), assign highest priorities (R > H at C; OH > C at N) and map syn (R with OH) to Z.\n- If identical (symmetrical ketoximes), conclude E/Z (and syn/anti) not applicable.",
+              "difficulty": "S4",
+              "question_codes": [
+                "C21_CH1_ST3_Q6F8F3649CFDB4BBA"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
