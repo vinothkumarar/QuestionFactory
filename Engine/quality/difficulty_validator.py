@@ -16,6 +16,10 @@ class DifficultyValidator:
     """
 
     VALID_DIFFICULTIES = {
+        "S1",
+        "S2",
+        "S3",
+        "S4",
         "Easy",
         "Easy+",
         "Medium",
