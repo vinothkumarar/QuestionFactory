@@ -1,0 +1,160 @@
+{
+  "subtopic": "A1_CH2_ST1",
+  "concepts": [
+    {
+      "id": "A1_CH2_ST1_C001",
+      "name": "Train-platform crossing using effective distance and uniform speed",
+      "definition": "When an object of length L1 passes another object of length L2 fully, the effective distance is L1+L2; time taken equals total distance divided by uniform speed (with consistent units).",
+      "patterns": [
+        {
+          "id": "A1_CH2_ST1_C001_QP001",
+          "description": "Given L_train, L_platform, and train speed in km/h; convert speed to m/s, compute time = (L_train + L_platform)/speed_mps.",
+          "archetypes": [
+            {
+              "id": "A1_CH2_ST1_C001_QP001_A001",
+              "name": "Direct application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "A1_CH2_ST1_C001_QP001_P001",
+              "givens": "Object A length, Object B length, constant speed of A",
+              "unknown": "Time for A to completely pass B",
+              "reasoning_steps": "Sum lengths to get effective distance; convert speed to consistent units; divide distance by speed to get time.",
+              "difficulty": "S1",
+              "question_codes": [
+                "A1_CH2_ST1_Q7A606D78D653413C"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A1_CH2_ST1_C002",
+      "name": "Average speed for equal distances with different speeds",
+      "definition": "When the same distance is covered at two different speeds u and v, the average speed for the round trip is the harmonic mean 2uv/(u+v), not the arithmetic mean.",
+      "patterns": [
+        {
+          "id": "A1_CH2_ST1_C002_QP001",
+          "description": "Given distance D each way and two different speeds u and v for forward and return, ask for average speed over the full trip.",
+          "archetypes": [
+            {
+              "id": "A1_CH2_ST1_C002_QP001_A001",
+              "name": "Harmonic-mean average speed"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "A1_CH2_ST1_C002_QP001_P001",
+              "givens": "Equal distances covered twice, speeds u and v",
+              "unknown": "Average speed over total journey",
+              "reasoning_steps": "Recognize equal distances; apply average speed formula 2uv/(u+v) directly.",
+              "difficulty": "S1",
+              "question_codes": [
+                "A1_CH2_ST1_Q443F81C05D164E0C"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A1_CH2_ST1_C003",
+      "name": "Boats and streams: resolving downstream and upstream speeds",
+      "definition": "In still water, boat speed is u and stream speed is v. Downstream speed = u+v; upstream speed = u−v. The stream speed is half the difference between downstream and upstream speeds.",
+      "patterns": [
+        {
+          "id": "A1_CH2_ST1_C003_QP001",
+          "description": "Given equal distances with different travel times downstream and upstream; compute downstream and upstream speeds, then deduce stream speed as half their difference.",
+          "archetypes": [
+            {
+              "id": "A1_CH2_ST1_C003_QP001_A001",
+              "name": "Comparison leading to parameter resolution"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "A1_CH2_ST1_C003_QP001_P001",
+              "givens": "Same distance covered downstream and upstream with given times",
+              "unknown": "Stream speed",
+              "reasoning_steps": "Compute downstream and upstream speeds from distance/time; use (D − U)/2 to get stream speed.",
+              "difficulty": "S1",
+              "question_codes": [
+                "A1_CH2_ST1_QAAB8476E05014065"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A1_CH2_ST1_C004",
+      "name": "Chase with head start using relative speed",
+      "definition": "When two movers travel in the same direction with one starting earlier, catching-up time equals head-start distance divided by their relative speed.",
+      "patterns": [
+        {
+          "id": "A1_CH2_ST1_C004_QP001",
+          "description": "Given early start time for slower mover and both speeds; find catch-up time from later start using head-start distance and relative speed.",
+          "archetypes": [
+            {
+              "id": "A1_CH2_ST1_C004_QP001_A001",
+              "name": "Chase with head start"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "A1_CH2_ST1_C004_QP001_P001",
+              "givens": "Start time difference, speed of leader, speed of chaser",
+              "unknown": "Time after later start when chaser catches leader",
+              "reasoning_steps": "Compute head-start distance from early start; compute relative speed; divide distance by relative speed.",
+              "difficulty": "S1",
+              "question_codes": [
+                "A1_CH2_ST1_QDE155CF207FD4E3F"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A1_CH2_ST1_C005",
+      "name": "Average speed with stoppages (relation between running speed, average speed, and stoppage time)",
+      "definition": "When a vehicle has periodic halts, its average speed equals its running speed multiplied by the fraction of time it is actually moving. The stoppage time per hour is the complement of this fraction, converted to minutes.",
+      "patterns": [
+        {
+          "id": "A1_CH2_ST1_C005_QP001",
+          "description": "Given running speed Sr and average speed Sa over a long trip with halts, find stoppage time per hour: moving-time fraction = Sa/Sr; stoppage fraction = 1 − Sa/Sr; stoppage minutes per hour = 60 × (1 − Sa/Sr).",
+          "archetypes": [
+            {
+              "id": "A1_CH2_ST1_C005_QP001_A001",
+              "name": "Proportional inference via speed ratio to time fraction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "A1_CH2_ST1_C005_QP001_P001",
+              "givens": "Running speed (speed while moving) and overall average speed including halts",
+              "unknown": "Average stoppage time per hour",
+              "reasoning_steps": "1) Compute fraction of time moving as Sa/Sr. 2) Obtain stoppage fraction as 1 − Sa/Sr. 3) Convert this fraction of an hour to minutes by multiplying by 60.",
+              "difficulty": "S1",
+              "question_codes": [
+                "A1_CH2_ST1_QF3B5802996084053"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
