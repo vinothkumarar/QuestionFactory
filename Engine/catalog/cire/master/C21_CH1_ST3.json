@@ -310,6 +310,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "C21_CH1_ST3_C011",
+      "name": "Axial chirality and atropisomerism in ortho‑substituted biphenyls",
+      "definition": "Atropisomerism is stereoisomerism resulting from hindered rotation about a single bond (often an aryl–aryl bond), producing configurationally stable enantiomers or diastereomers when the rotational barrier is high and no internal symmetry renders the form achiral.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C011_QP001",
+          "description": "Given four specific substitution patterns on biphenyl, identify which structure has sufficient ortho steric hindrance and lacks symmetry to give configurationally stable axial enantiomers at room temperature.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C011_QP001_A001",
+              "name": "Multi‑criteria screening and selection based on structural features and stability"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C011_QP001_P001",
+              "givens": "Qualitative structures of four differently substituted biphenyls with positions of substituents indicated.",
+              "unknown": "Which one exists as isolable atropisomeric enantiomers at 298 K.",
+              "reasoning_steps": "- Check presence of ortho substituents on both rings.\n- Evaluate steric bulk to estimate rotational barrier (tert‑butyl, nitro > chloro > methyl; para substitution ineffective).\n- Verify absence of symmetry elements that would make the molecule achiral.\n- Select the candidate satisfying all conditions.",
+              "difficulty": "S3",
+              "question_codes": [
+                "C21_CH1_ST3_QED1B4B16ECA64F4C"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C012",
+      "name": "Classification of stereochemical relationships using Fischer projections (diastereomers vs enantiomers vs identical)",
+      "definition": "Diastereomers are stereoisomers that are not mirror images. Epimers are a subset of diastereomers differing at exactly one stereogenic center.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C012_QP001",
+          "description": "Two explicitly described Fischer projections are provided; determine whether they are identical, enantiomers, diastereomers (epimers), or conformers by analyzing configurations at each stereocenter.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C012_QP001_A001",
+              "name": "Comparison and multi‑step deduction via configuration analysis"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C012_QP001_P001",
+              "givens": "Textual Fischer projection descriptions including substituent positions at C2 and C3.",
+              "unknown": "Stereochemical relationship classification between the two structures.",
+              "reasoning_steps": "- Assign relative configurations at C2 and C3 from each Fischer.\n- Count how many centers differ (exactly one here).\n- Determine whether mirror relationship holds (it does not).\n- Conclude they are diastereomers, specifically epimers.",
+              "difficulty": "S3",
+              "question_codes": [
+                "C21_CH1_ST3_Q87DE966755D2427A"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C013",
+      "name": "Stereospecific anti addition and symmetry analysis leading to meso vs racemic outcomes",
+      "definition": "Stereospecific reactions map alkene geometry (cis/trans) into specific stereochemical outcomes. Anti addition across a double bond forms vicinal stereocenters whose relative configurations depend on the starting alkene geometry and molecular symmetry.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C013_QP001",
+          "description": "Given the same anti‑addition reaction applied separately to cis and trans isomers of 2‑butene, deduce the number and type of stereoisomeric products based on symmetry and addition mode.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C013_QP001_A001",
+              "name": "Mechanistic application with symmetry‑based stereochemical deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C013_QP001_P001",
+              "givens": "Starting alkene geometry (cis‑2‑butene and trans‑2‑butene) and reaction conditions (Br2/CCl4, anti addition).",
+              "unknown": "Whether each reaction yields a meso compound or a racemic pair of enantiomers.",
+              "reasoning_steps": "- Recognize anti addition via bromonium ion intermediate.\n- For cis starting alkene, map anti addition to relative configurations and test for internal symmetry (absent) → racemate.\n- For trans starting alkene, map anti addition to relative configurations and test for internal symmetry (present) → meso.",
+              "difficulty": "S3",
+              "question_codes": [
+                "C21_CH1_ST3_QC9668DABAA234C1B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C014",
+      "name": "Anomerism as a subtype of diastereomerism and mutarotation mechanism",
+      "definition": "Anomers are diastereomers of cyclic saccharides that differ at the anomeric carbon. In aqueous solution, α and β anomers interconvert via the open‑chain form, a process known as mutarotation.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C014_QP001",
+          "description": "Given two named carbohydrate forms (α and β of the same D‑sugar), identify their stereochemical relationship and the mechanism by which they interconvert.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C014_QP001_A001",
+              "name": "Concept application and mechanism‑based classification"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C014_QP001_P001",
+              "givens": "The two forms are α‑D‑glucopyranose and β‑D‑glucopyranose; aqueous conditions implied.",
+              "unknown": "Correct classification of their relationship and the interconversion pathway.",
+              "reasoning_steps": "- Recognize difference only at the anomeric center → anomers (diastereomers).\n- Recall that α/β forms interconvert in water via open‑chain D‑glucose → mutarotation.\n- Exclude enantiomers (would differ at all chiral centers), tautomers (prototropic shifts), and conformers (no change in configuration).",
+              "difficulty": "S3",
+              "question_codes": [
+                "C21_CH1_ST3_Q57B9556DF43F4D7F"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C21_CH1_ST3_C015",
+      "name": "Distinction between conformational enantiomers and configurational enantiomers",
+      "definition": "Conformational enantiomers are mirror‑image conformations that interconvert by rotation about single bonds (low barrier), typically not isolable. Configurational enantiomers require bond breaking to interconvert and can often be resolved.",
+      "patterns": [
+        {
+          "id": "C21_CH1_ST3_C015_QP001",
+          "description": "From four candidate pairs, identify the one where two mirror‑image forms are related only by low‑barrier bond rotation (conformational enantiomers) rather than by configuration at a stereogenic element.",
+          "archetypes": [
+            {
+              "id": "C21_CH1_ST3_C015_QP001_A001",
+              "name": "Relationship classification via mechanism of interconversion"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "C21_CH1_ST3_C015_QP001_P001",
+              "givens": "Descriptions of four stereochemical pair types: cyclohexane chairs, gauche conformers of 1,2‑dichloroethane, atropisomeric biphenyls, and enantiomeric lactic acid.",
+              "unknown": "Which pair are conformational enantiomers that are not isolable at room temperature.",
+              "reasoning_steps": "- Determine whether each pair differs by rotation about a single bond vs. a configurational change.\n- For 1,2‑dichloroethane, identify gauche mirror‑image conformers and rapid interconversion.\n- Exclude pairs involving configurational enantiomers (atropisomers or stereocenters) or non‑enantiomeric conformers.",
+              "difficulty": "S3",
+              "question_codes": [
+                "C21_CH1_ST3_QDC0D1EA0D19947AD"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
