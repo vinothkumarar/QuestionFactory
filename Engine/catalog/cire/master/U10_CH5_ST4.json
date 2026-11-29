@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "U10_CH5_ST4_C006",
+      "name": "Concavity preservation under composition with an increasing concave outer function; monotonicity via inner derivative sign.",
+      "definition": "If φ is increasing and concave and g is concave on an interval, then φ∘g is concave there. Monotonicity of φ∘g is governed by the sign of g′ when φ′ > 0.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C006_QP001",
+          "description": "Given W = φ∘g on a finite interval, with φ increasing concave and g concave, find parameter constraints ensuring W concave and nonincreasing by imposing g′ ≤ 0 throughout the interval.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C006_QP001_A001",
+              "name": "Composition-based shape inference with parametric inequality on the inner derivative."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C006_QP001_P001",
+              "givens": "Outer function increasing concave; inner function concave with a tunable linear term; finite domain where feasibility holds.",
+              "unknown": "Parameter range that forces nonincreasing behavior of the composite while preserving concavity.",
+              "reasoning_steps": "1) Note concavity of inner and outer; infer concavity of composition. 2) Use chain rule to reduce monotonicity to sign of inner derivative. 3) Find the worst-case point of inner derivative and impose inequality.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST4_QA9DDD6DAFE794EE0"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C007",
+      "name": "Concavity and monotonicity of the pointwise minimum of concave functions; endpoint reduction via monotone comparison.",
+      "definition": "The pointwise minimum of concave functions is concave. To keep the minimum nondecreasing, a decreasing candidate must be dominated everywhere by the increasing one, which can be checked by analyzing where their difference attains its minimum.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C007_QP001",
+          "description": "Given R(x) = min{concave increasing, concave decreasing}, find a parameter inequality ensuring the increasing branch is active over the whole interval by proving the difference is nonnegative and attains its minimum at an endpoint.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C007_QP001_A001",
+              "name": "Pointwise extremum-of-concave synthesis with monotone-difference endpoint check."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C007_QP001_P001",
+              "givens": "Concave increasing branch α√x; concave decreasing affine branch β − γx; compact interval.",
+              "unknown": "Tight inequality relating α, β, γ ensuring the minimum equals the increasing branch throughout.",
+              "reasoning_steps": "1) Use min-of-concave → concave. 2) Enforce nondecreasing by eliminating the decreasing branch via α√x ≤ β − γx on the interval. 3) Show the difference is strictly decreasing, so it suffices to check the right endpoint.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST4_QEEF1DCCDD4DB4C57"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C008",
+      "name": "Curvature and monotonicity of the inverse of a decreasing concave function.",
+      "definition": "If f is strictly monotone and twice differentiable, (f^{-1})″(y) = −f″(x)/(f′(x))^3 at x = f^{-1}(y). For f concave decreasing (f′ < 0, f″ ≤ 0), the inverse is concave and decreasing.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C008_QP001",
+          "description": "Given a strictly decreasing concave demand function with derivative sign bounds, classify the inverse’s monotonicity and concavity using the second-derivative formula for inverses.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C008_QP001_A001",
+              "name": "Inverse-function curvature mapping via derivative identities."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C008_QP001_P001",
+              "givens": "D strictly decreasing and concave; derivative signs known over an interval; inverse defined on demand range.",
+              "unknown": "Monotonicity and concavity classification of the inverse function.",
+              "reasoning_steps": "1) Use strict decrease to infer inverse exists and is decreasing. 2) Apply (f^{-1})″ formula; 3) Evaluate the sign with f′ < 0, f″ ≤ 0 to conclude concavity.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST4_QC3DC910AA17E4DC9"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C009",
+      "name": "Using a uniform negative second-derivative bound to bound when monotonicity must change.",
+      "definition": "If f″ ≤ −k < 0, then f′ decreases at least linearly with slope k, so f′(x) ≤ f′(0) − k x; this yields a guaranteed crossing time for f′ to become nonpositive.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C009_QP001",
+          "description": "Given B″ ≤ −k and B′(0) = s, find the minimal universal L ensuring B′(x) ≤ 0 for some x ≤ L by integrating the curvature bound and demonstrating sharpness.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C009_QP001_A001",
+              "name": "Curvature-bound time-to-turning via mean value inequality for derivatives."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C009_QP001_P001",
+              "givens": "Upper bound on second derivative (strict concavity); initial slope at 0.",
+              "unknown": "A sharp upper bound on the first time B′ can become nonpositive, valid for all functions satisfying the conditions.",
+              "reasoning_steps": "1) Integrate the inequality for B″ to bound B′ from above. 2) Solve s − k x ≤ 0 for x. 3) Exhibit an extremal quadratic achieving equality to argue sharpness.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST4_Q770321979F114B8F"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C010",
+      "name": "Bounding the derivative at an interior point using concavity via secant-slope sandwiching.",
+      "definition": "For a concave differentiable function, f′ is decreasing, and the slope of any chord [a, b] lies between f′(b) and f′(a), giving two-sided bounds on f′ at interior points from endpoint data.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C010_QP001",
+          "description": "Given endpoint and midpoint function values of a concave function, deduce tight bounds on the derivative at the midpoint by comparing it to secant slopes on adjacent subintervals.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C010_QP001_A001",
+              "name": "Secant-slope sandwich for derivative via concavity."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C010_QP001_P001",
+              "givens": "Concavity, differentiability, and function values at 0, midpoint, and endpoint.",
+              "unknown": "A necessary interval for the derivative at the midpoint.",
+              "reasoning_steps": "1) Use concavity to assert derivative monotonicity. 2) Compute secant slopes on [0, 50] and [50, 100]. 3) Place H′(50) between these slopes.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST4_Q5F17242B6F4A44BC"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
