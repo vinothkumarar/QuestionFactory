@@ -1,0 +1,160 @@
+{
+  "subtopic": "U10_CH5_ST1",
+  "concepts": [
+    {
+      "id": "U10_CH5_ST1_C001",
+      "name": "Enforcing monotonicity on an interval via sign of first derivative and endpoint minimization for a decreasing derivative.",
+      "definition": "A function is increasing on an interval if its derivative is non-negative throughout that interval (strictly increasing if positive).",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C001_QP001",
+          "description": "Given a revenue function R(p) = p[(B + A) − bp − cp^2] on a closed interval, find the least A such that R'(p) ≥ 0 for all p in the interval by locating where R' attains its minimum and enforcing non-negativity there.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C001_QP001_A001",
+              "name": "Design constraint via derivative sign on a bounded interval (endpoint check due to monotone derivative)."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C001_QP001_P001",
+              "givens": "Parametric cubic revenue R(p) with a linear parameter shift A, bounded price interval [p_min, p_max], and known positive coefficients causing R' to decrease with p.",
+              "unknown": "Minimum parameter A ensuring monotonic increase of R over the interval.",
+              "reasoning_steps": "- Compute R'(p) symbolically in terms of A. - Observe R'(p) is decreasing in p on the interval. - Impose R'(p_max) ≥ 0 for global non-negativity. - Solve the resulting inequality for the minimal A.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST1_QBFA958D960384175"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C002",
+      "name": "Monotonicity of a ratio via derivative sign, using factorization to locate where the derivative is negative.",
+      "definition": "Average cost A(x) = C(x)/x is decreasing on intervals where A'(x) < 0; with x > 0, the sign of A' follows the numerator in the quotient rule.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C002_QP001",
+          "description": "Given A(x) = C(x)/x with a polynomial C, differentiate to obtain A'(x), reduce to a polynomial inequality by clearing positive denominators, factor, and deduce intervals where A' < 0.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C002_QP001_A001",
+              "name": "Transformation to average quantity and inequality solving by factorization."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C002_QP001_P001",
+              "givens": "Polynomial total cost with x > 0, and definition of average cost as a ratio.",
+              "unknown": "Intervals of x where average cost decreases (A'(x) < 0).",
+              "reasoning_steps": "- Compute A'(x) using quotient or simplification. - Clear denominators to a polynomial inequality preserving sign. - Factor the polynomial, analyze sign by critical points. - Conclude the interval(s) where the derivative is negative.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST1_QED530C1EF937410B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C003",
+      "name": "Split-interval monotonicity via derivative sign with competing terms, tightening inequalities by extremal values on each interval.",
+      "definition": "Monotonicity on subintervals is governed by the sign of f'; bounding parameter ranges uses the extremal values of the controlling expression over each subinterval.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C003_QP001",
+          "description": "Given f'(x) containing a parameter m and a term varying with x, require f' ≤ 0 on (0,1] and f' ≥ 0 on [1,∞), then take suprema/infima of the x-dependent bounds to obtain a single m.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C003_QP001_A001",
+              "name": "Bidirectional constraint meeting at a pivot point (tight inequalities from interval extrema)."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C003_QP001_P001",
+              "givens": "Function on x > 0 whose derivative is a difference of a growing polynomial and a parameter scaled by a decreasing term.",
+              "unknown": "Parameter m ensuring opposite monotonicity behaviors on adjacent intervals that meet at x = 1.",
+              "reasoning_steps": "- Compute f'(x). - Formulate inequalities for each interval. - Replace x-dependent bounds by their tight extremal values on each interval. - Intersect the resulting parameter ranges.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST1_QEB2D29EBA9364AC3"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C004",
+      "name": "Monotonicity of a composite function via the chain rule and derivative sign analysis",
+      "definition": "A function f is increasing on an interval if f′(x) ≥ 0 for all x in the interval (and > 0 except possibly at isolated points), and decreasing if f′(x) ≤ 0. For f(x(t)), the sign of df/dt equals the sign of f′(x)·dx/dt.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C004_QP001",
+          "description": "Given R(t) = p(t)·q(p(t)) with p(t) linear and q(p) exponential, determine the t-interval where R increases by computing dR/dp, finding its sign threshold in p, and mapping it back to t using the monotonic relation p(t).",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C004_QP001_A001",
+              "name": "Application-driven multi-step deduction using composition and threshold analysis"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C004_QP001_P001",
+              "givens": "A revenue function defined as a product of a linearly varying price and an exponentially decaying demand with respect to price; a bounded domain for the index variable.",
+              "unknown": "The subset of the domain where the revenue increases with the index variable.",
+              "reasoning_steps": "1) Treat revenue as a function of price and compute its derivative with respect to price. 2) Use the chain rule to relate the sign of dR/dt to dR/dp, given dp/dt > 0. 3) Solve the inequality on price from the derivative sign condition. 4) Translate the price threshold back to the index variable's interval.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST1_QB7698379FE744717"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST1_C005",
+      "name": "Monotonicity via derivative sign chart and critical point analysis for a rational-polynomial model",
+      "definition": "A function decreases on an interval where its derivative is negative. Critical points where f′(x) = 0 can partition the domain into intervals on which the derivative keeps a constant sign.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST1_C005_QP001",
+          "description": "Given a physical constraint (fixed volume) relating variables, substitute to express cost as a single-variable function. Differentiate, solve C′(r) = 0 for a critical radius, and use derivative sign analysis to determine where C is decreasing.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST1_C005_QP001_A001",
+              "name": "Application with multi-step deduction and critical-point sign analysis"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST1_C005_QP001_P001",
+              "givens": "A constrained geometric model producing a cost function as the sum of an inverse term and a quadratic term in radius; positive domain for radius.",
+              "unknown": "The interval(s) of the radius where the cost decreases.",
+              "reasoning_steps": "1) Eliminate height via the volume constraint to get C(r). 2) Differentiate to obtain C′(r). 3) Solve C′(r) = 0 for the unique positive critical point. 4) Use sign comparison on intervals around the critical point to identify where C′(r) < 0.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST1_Q4D024A30D8984A23"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
