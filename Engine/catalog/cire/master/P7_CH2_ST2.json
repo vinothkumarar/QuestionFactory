@@ -1,0 +1,160 @@
+{
+  "subtopic": "P7_CH2_ST2",
+  "concepts": [
+    {
+      "id": "P7_CH2_ST2_C001",
+      "name": "Force multiplication in a hydraulic press using equal pressure transmission",
+      "definition": "Pascal's law: The pressure applied at any point of a confined, incompressible fluid in equilibrium is transmitted undiminished to every part of the fluid and the walls of the container.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST2_C001_QP001",
+          "description": "Given areas of two connected pistons (A1, A2) and the load force on the large piston (mg), find the input force F1 using F1/A1 = F2/A2.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST2_C001_QP001_A001",
+              "name": "Direct forward application (force amplification via area ratio)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST2_C001_QP001_P001",
+              "givens": "Areas of input and output pistons; mass of the load; gravitational acceleration.",
+              "unknown": "Input force required on the small piston.",
+              "reasoning_steps": "Compute load force mg; apply Pascal's law to relate forces via area ratio; solve F1 = (A1/A2)×mg.",
+              "difficulty": "S1",
+              "question_codes": [
+                "P7_CH2_ST2_Q368215DE2543416D"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST2_C002",
+      "name": "Uniform pressure rise in a confined fluid from a known input force and area",
+      "definition": "Pascal's law states that any pressure change applied to a confined fluid is transmitted undiminished throughout the fluid.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST2_C002_QP001",
+          "description": "Given input force F and piston area A in a sealed system, compute uniform pressure increase Δp = F/A.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST2_C002_QP001_A001",
+              "name": "Direct computation (pressure-from-force on input piston)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST2_C002_QP001_P001",
+              "givens": "Applied force on a piston; area of that piston.",
+              "unknown": "Resulting pressure increase throughout the fluid.",
+              "reasoning_steps": "Use Δp = F/A; convert area units correctly; express in Pa or MPa.",
+              "difficulty": "S1",
+              "question_codes": [
+                "P7_CH2_ST2_Q14BD9A6F64D74320"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST2_C003",
+      "name": "Capacity check using pressure limit and ram area",
+      "definition": "In a confined fluid, the pressure at the ram equals the applied fluid pressure; the resulting force is F = pA.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST2_C003_QP001",
+          "description": "Given maximum allowable pressure in the fluid and the ram area, compute the maximum permissible output force F = pA.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST2_C003_QP001_A001",
+              "name": "Limit-to-capacity application (pressure limit to force)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST2_C003_QP001_P001",
+              "givens": "Safe working pressure of the hydraulic system; area of the output piston/ram.",
+              "unknown": "Maximum safe force the ram can apply.",
+              "reasoning_steps": "Apply F = pA directly using the pressure rating; convert to kN as needed.",
+              "difficulty": "S1",
+              "question_codes": [
+                "P7_CH2_ST2_QB9CEEB0700EA4E78"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST2_C004",
+      "name": "Pascal transmission with hydrostatic head correction between pistons at different elevations",
+      "definition": "Pascal's law transmits applied pressure throughout a confined fluid; at different elevations, static pressure differs by ρgh due to hydrostatic head.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST2_C004_QP001",
+          "description": "Given input force and input area at a lower piston, compute p1 = F1/A1; adjust to upper piston pressure p2 = p1 − ρgh; then compute output force F2 = p2A2.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST2_C004_QP001_A001",
+              "name": "Direct application with elevation correction (single-chain inference)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST2_C004_QP001_P001",
+              "givens": "Input force and area on a lower piston; area of the upper piston; vertical separation; fluid density; g.",
+              "unknown": "Force experienced by the upper piston.",
+              "reasoning_steps": "Compute pressure at the lower piston; subtract hydrostatic head to find pressure at the higher piston; multiply by upper area to get force.",
+              "difficulty": "S1",
+              "question_codes": [
+                "P7_CH2_ST2_Q8714A519CEAB459B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST2_C005",
+      "name": "Uniform transmission of pressure in a confined static fluid",
+      "definition": "Pressure applied to a confined, incompressible fluid in equilibrium is transmitted equally in all directions to every part of the fluid.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST2_C005_QP001",
+          "description": "Select the statement that correctly applies uniform pressure transmission in a sealed, static hydraulic system.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST2_C005_QP001_A001",
+              "name": "Conceptual identification (single-inference recognition)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST2_C005_QP001_P001",
+              "givens": "A sealed, static hydraulic brake system context.",
+              "unknown": "Which qualitative statement aligns with Pascal's law.",
+              "reasoning_steps": "Recall Pascal’s law and eliminate options implying pressure loss in static fluid or directional bias.",
+              "difficulty": "S1",
+              "question_codes": [
+                "P7_CH2_ST2_Q0E945914967A4CA0"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
