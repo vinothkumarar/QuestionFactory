@@ -91,6 +91,10 @@ jobs:
           path: artifacts/question_factory_run_summary.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Sync CIRE catalog to Supabase
+        if: ${{ success() && env.DRY_RUN == 'false' }}
+        run: python -m Engine.integration.sync_cire_to_supabase
+
       - name: Persist CIRE catalog after live generation
         if: ${{ success() && env.DRY_RUN == 'false' }}
         run: |
@@ -122,6 +126,3 @@ jobs:
             echo "No catalog changes to persist."
           fi
 
-      - name: Sync CIRE catalog to Supabase
-        if: ${{ success() && env.DRY_RUN == 'false' }}
-        run: python -m Engine.integration.sync_cire_to_supabase
