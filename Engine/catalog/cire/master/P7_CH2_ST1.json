@@ -310,6 +310,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "P7_CH2_ST1_C011",
+      "name": "Hydrostatic resultant on a curved surface via component decomposition",
+      "definition": "For a curved surface in a static fluid, the horizontal hydrostatic force equals the force on its vertical projection, and the vertical component equals the weight of the imaginary fluid above the curved surface up to the free surface. The resultant is the vector sum of these components.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C011_QP001",
+          "description": "Given a quarter-cylindrical submerged surface with its top at the free surface, compute FH from the vertical projection’s area and centroid depth, compute FV from the volume of the imaginary water above, then combine FH and FV to obtain the resultant magnitude.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C011_QP001_A001",
+              "name": "application with multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C011_QP001_P001",
+              "givens": "Radius of curvature, surface width, top of surface at free surface, liquid density, gravitational acceleration.",
+              "unknown": "Magnitude of the resultant hydrostatic force on the curved surface.",
+              "reasoning_steps": "1) Identify vertical projection and compute FH. 2) Compute FV from imaginary water volume. 3) Take vector magnitude of FH and FV.",
+              "difficulty": "S4",
+              "question_codes": [
+                "P7_CH2_ST1_Q4D6E22DEC36E48BD"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C012",
+      "name": "Hydrostatic head correction in remote pressure measurement with a fill fluid",
+      "definition": "In a static connected system containing a continuous column of a known fluid, pressures at points of different elevation differ by ρ g Δz of the column fluid. A gauge mounted above/below a tap and connected by a filled line will read the true pressure offset by the hydrostatic head of the fill fluid.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C012_QP001",
+          "description": "Given true gauge pressure at the tap, gauge elevation above the tap, and density of fill fluid, subtract the hydrostatic head ρ g h to find the uncorrected indicated gauge reading.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C012_QP001_A001",
+              "name": "application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C012_QP001_P001",
+              "givens": "True gauge pressure at process tap, vertical elevation of gauge above tap, density of line fill fluid, gravitational acceleration.",
+              "unknown": "Gauge indication without elevation correction.",
+              "reasoning_steps": "1) Recognize hydrostatic offset due to fill fluid column. 2) Compute ρ g h. 3) Subtract from true pressure to get indicated reading.",
+              "difficulty": "S4",
+              "question_codes": [
+                "P7_CH2_ST1_QC51B13068A8943E0"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C013",
+      "name": "Hydrostatic pressure variation in a compressible ideal-gas atmosphere with a linear temperature lapse rate",
+      "definition": "In a static ideal-gas atmosphere with T(z) varying linearly, integrating dp = −ρ g dz using ρ = pM/(RT(z)) yields a power-law decrease of pressure with altitude: p(z) = p0 [1 − (L z)/T0]^{(Mg)/(R L)}.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C013_QP001",
+          "description": "Given sea-level pressure and temperature, altitude increment, linear lapse rate, and gas constants, apply the non-isothermal hydrostatic formula to compute pressure at altitude.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C013_QP001_A001",
+              "name": "application with multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C013_QP001_P001",
+              "givens": "Base pressure p0, base temperature T0, altitude z, lapse rate L, molar mass M, R, and g.",
+              "unknown": "Pressure at altitude under the linear lapse-rate assumption.",
+              "reasoning_steps": "1) Form the bracket term 1 − (L z)/T0. 2) Compute exponent (Mg)/(R L). 3) Raise bracket to exponent and multiply by p0.",
+              "difficulty": "S4",
+              "question_codes": [
+                "P7_CH2_ST1_Q1E880F48C7C6465B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C014",
+      "name": "Combined hydrostatics and gas compression for an inverted open-bottom bell",
+      "definition": "The trapped gas in an inverted open-bottom vessel in a liquid is compressed until its pressure equals the hydrostatic pressure at the internal interface. For isothermal compression, pV = constant, and the interface pressure equals ambient hydrostatic pressure at that depth.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C014_QP001",
+          "description": "Given fractional reduction of trapped air volume and bell height, relate rise of internal water column to interface depth; use isothermal pV = constant and p_air = p_atm + ρ g (depth) to solve for bell rim depth.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C014_QP001_A001",
+              "name": "multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C014_QP001_P001",
+              "givens": "Initial bell height, final volume fraction of trapped air, atmospheric pressure, liquid density, gravitational acceleration.",
+              "unknown": "Submergence depth of the rim below the free surface.",
+              "reasoning_steps": "1) Convert volume fraction to internal water rise. 2) Express interface depth as (rim depth − rise). 3) Apply isothermal compression pV = constant. 4) Equate interface pressure to ambient hydrostatic pressure to solve for rim depth.",
+              "difficulty": "S4",
+              "question_codes": [
+                "P7_CH2_ST1_Q779BA880BFA14126"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C015",
+      "name": "Hydrostatic pressure field in a linearly accelerating frame with simultaneous vertical acceleration",
+      "definition": "In a uniformly accelerating container, the effective body force is g_eff = g − a. The free surface is orthogonal to g_eff, and the pressure varies linearly along g_eff: at fixed x, the gauge pressure at depth below the local free surface equals ρ times the g_eff component normal to the surface times that depth.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C015_QP001",
+          "description": "Given horizontal acceleration ax, upward acceleration az, tank length L, and initial depth h0, find the free-surface tilt Δh = (ax/(g + az)) L, determine local depth at the left wall, then compute gauge pressure as ρ (g + az) times that depth.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C015_QP001_A001",
+              "name": "application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C015_QP001_P001",
+              "givens": "Container length, initial uniform depth, horizontal and vertical accelerations, fluid density, gravity.",
+              "unknown": "Gauge pressure at a specified bottom corner.",
+              "reasoning_steps": "1) Compute free-surface tilt from ax and (g + az). 2) Use mass conservation to get local depth at wall. 3) Compute pressure from ρ (g + az) times this depth.",
+              "difficulty": "S4",
+              "question_codes": [
+                "P7_CH2_ST1_Q980F5B69CF3446D8"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
