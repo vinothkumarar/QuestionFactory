@@ -1,0 +1,160 @@
+{
+  "subtopic": "U10_CH5_ST5",
+  "concepts": [
+    {
+      "id": "U10_CH5_ST5_C001",
+      "name": "Linear approximation to estimate small relative changes in trigonometric models",
+      "definition": "For small perturbations dx, the change in a differentiable function satisfies f(x+dx) ≈ f(x) + f′(x)dx. Relative change is approximated by f′(x)dx/f(x), requiring radians for trig derivatives.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST5_C001_QP001",
+          "description": "Given P(β) = P0 cosβ, a small increment dβ, and a base β, compute relative change via dP/P ≈ −tanβ·dβ (with dβ in radians) to get the percentage drop.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST5_C001_QP001_A001",
+              "name": "comparison/percentage impact via linearization"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST5_C001_QP001_P001",
+              "givens": "A cosine-response model with known operating angle and a small angular error; need to estimate performance change.",
+              "unknown": "Approximate percent change in output due to the small angular deviation.",
+              "reasoning_steps": "Apply differential of cosine; compute relative change; convert angle to radians; express as percentage.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST5_Q8DB04BD35C0D406B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST5_C002",
+      "name": "Error propagation through a logarithmic inverse relation using differentials",
+      "definition": "When y depends exponentially or logarithmically on a measured quantity, small measurement errors transform into multiplicative (percentage) errors via the derivative of the log relation; here d(ln y) relates linearly to dx.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST5_C002_QP001",
+          "description": "Given pH with small tolerance, use [H+] = 10^(−pH), compute relative error via d[H+]/[H+] = −(ln 10)·dpH, and convert to a percentage.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST5_C002_QP001_A001",
+              "name": "reverse inference via inverse function with percentage impact"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST5_C002_QP001_P001",
+              "givens": "Measured pH value with symmetric tolerance and the logarithmic definition linking pH and [H+].",
+              "unknown": "Approximate percentage uncertainty in [H+].",
+              "reasoning_steps": "Differentiate the log relation; substitute instrument error; evaluate numerical constant ln 10; express as percent.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST5_Q198B3535FADD4D47"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST5_C003",
+      "name": "Linearization of inverse power to convert volume error into dimensional error",
+      "definition": "For y = x^n with small error dx, the induced error in x from an error in y is approximated by dx ≈ dy/(n x^{n−1}), allowing quick bounds on derived dimensions from measured volumes/areas.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST5_C003_QP001",
+          "description": "Given V = s³ with nominal V and tolerance, use s = V^(1/3) and ds ≈ (1/3)V^(−2/3)dV at V0 to estimate s_max = s0 + |ds|.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST5_C003_QP001_A001",
+              "name": "constraint check via inverse-power linearization"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST5_C003_QP001_P001",
+              "givens": "Nominal cubic volume with a small absolute uncertainty; requirement on side length; relationship s = V^(1/3).",
+              "unknown": "Maximum plausible side length consistent with the volume tolerance.",
+              "reasoning_steps": "Compute nominal side; apply differential of cube root; add maximum increment from volume uncertainty to get s_max.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST5_QA4E5EA7935A64EB1"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST5_C004",
+      "name": "Linear approximation and sensitivity of a composite function (EMI) to a small parameter change using differentials.",
+      "definition": "For a differentiable function y = f(x), a small change dx induces an approximate change dy ≈ f'(x0) dx near x0. For composite expressions, one differentiates the full functional form and evaluates at the operating point.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST5_C004_QP001",
+          "description": "Given principal P, tenure n, base monthly rate r0, and a small increment dr in the annual rate converted to monthly, compute ΔEMI ≈ (dM/dr)|_{r0} · dr for M(r) = P r (1+r)^n / ((1+r)^n − 1).",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST5_C004_QP001_A001",
+              "name": "Parameter sensitivity analysis under a small perturbation using linearization."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST5_C004_QP001_P001",
+              "givens": "Annuity/EMI formula with specified P, n, baseline interest rate r0 and a small increment in rate dr.",
+              "unknown": "First-order change in EMI ΔM due to the small rate hike.",
+              "reasoning_steps": "1) Express M(r) in terms of A = (1+r)^n; 2) Differentiate to get dM/dr; 3) Evaluate A, A', and dM/dr at r0; 4) Multiply by dr; 5) Round to a sensible monetary unit.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST5_Q558D98988D26463B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST5_C005",
+      "name": "Error propagation via differentials after model reduction (geometry) to a single-variable function.",
+      "definition": "If a quantity V depends on a measured variable h via a differentiable function V(h), a small measurement error dh induces an approximate volume error dV ≈ V'(h0) dh. Modeling may be needed to express V as a function of h.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST5_C005_QP001",
+          "description": "Given a conical tank with fixed R, H and a measured depth h with tolerance dh, derive V(h) from geometry and use dV = V'(h) dh to approximate the volume uncertainty; convert the result to litres.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST5_C005_QP001_A001",
+              "name": "Model derivation followed by first-order error propagation and unit conversion."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST5_C005_QP001_P001",
+              "givens": "Cone dimensions (R, H), measured depth h with small tolerance dh, and the relationship between radius and depth from similar triangles.",
+              "unknown": "Approximate uncertainty in computed volume ΔV at the specified depth, expressed in litres.",
+              "reasoning_steps": "1) Express r in terms of h using similar triangles; 2) Write V(h) using the cone volume formula; 3) Differentiate V(h) to get V'(h); 4) Evaluate dV ≈ V'(h) dh at the given h and dh; 5) Convert m³ to litres.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST5_QC86EE67038B8429F"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
