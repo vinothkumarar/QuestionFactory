@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "P7_CH2_ST1_C006",
+      "name": "Pressure field in a rotating (forced-vortex) fluid and free-surface shape",
+      "definition": "In a fluid undergoing rigid-body rotation, pressure varies with the centrifugal potential, and the free surface becomes a paraboloid; hydrostatic balance in the rotating frame gives p(r, z) and hence local depths and pressures.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C006_QP001",
+          "description": "Given radius R, initial uniform depth H0, and angular speed ω for an open cylindrical tank, determine the new depth at the center using the paraboloid free-surface with volume conservation, then compute bottom-center gauge pressure p = ρ g z(0).",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C006_QP001_A001",
+              "name": "application with multi-step deduction"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C006_QP001_P001",
+              "givens": "Tank radius, initial depth, angular speed, fluid density, gravity; open to atmosphere",
+              "unknown": "Gauge pressure at the center of the bottom after steady rotation is reached",
+              "reasoning_steps": "Use free-surface relation z(r) = z0 + (ω^2 r^2)/(2g); enforce volume conservation to find z0; evaluate z(0); compute p = ρ g z(0).",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q18A80ABA08364D81"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C007",
+      "name": "Hydrostatic pressure on a plane surface: resultant and line of action; balancing by uniform counter-pressure",
+      "definition": "For a plane surface in a static fluid, the resultant hydrostatic force equals ρ g A y_c and acts at the center of pressure y_cp; moments about a hinge can be balanced by a uniform opposing pressure whose resultant acts at the centroid.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C007_QP001",
+          "description": "Given gate width, height, and top-edge submergence, compute hydrostatic resultant and center of pressure to find moment about the hinge; equate this to the moment of a uniform opposing pressure distribution to solve for the needed overpressure.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C007_QP001_A001",
+              "name": "synthesis (combining pressure resultant, center of pressure, and torque equilibrium)"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C007_QP001_P001",
+              "givens": "Rectangular gate dimensions, depth of top edge, water density, gravity; uniform opposing pressure on the dry side",
+              "unknown": "Minimum uniform gauge overpressure to balance hydrostatic moment about the hinge",
+              "reasoning_steps": "Compute F_w = ρ g A y_c; compute y_cp via I_G/(y_c A); get hydrostatic moment about hinge; set equal to moment from a uniform counter-pressure acting at the centroid; solve for pressure.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q3B3F7305EEE34DD5"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C008",
+      "name": "Hydrostatic pressure variation in a compressible fluid (isothermal barometric formula)",
+      "definition": "In a compressible fluid like air under isothermal conditions, pressure decreases exponentially with altitude according to p = p0 exp(− M g z / (R T)).",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C008_QP001",
+          "description": "Given lower altitude pressure, temperature, molar mass, and elevation difference, apply the isothermal barometric formula to compute the higher-altitude pressure.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C008_QP001_A001",
+              "name": "application"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C008_QP001_P001",
+              "givens": "Pressure at lower level, vertical separation, temperature, molar mass of air, gas constant, gravity",
+              "unknown": "Atmospheric pressure at the higher location",
+              "reasoning_steps": "Model air as isothermal ideal gas under hydrostatic balance; integrate to obtain exponential decay; substitute parameters to evaluate pressure ratio.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_QA7D69B812CE349BB"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C009",
+      "name": "Manometry with immiscible fluids and stratified hydrostatic head; inference of unknown density",
+      "definition": "In static conditions, pressures along a connected fluid column balance when heads, weighted by fluid densities, are equated; manometer level differences relate unknown pressures or densities.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C009_QP001",
+          "description": "Given heights of two stratified liquids over a bottom tap and an open mercury manometer reading, equate hydrostatic bottom gauge pressure to the mercury head to solve for the unknown oil density.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C009_QP001_A001",
+              "name": "reverse inference"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C009_QP001_P001",
+              "givens": "Heights of water and oil layers, manometer mercury level difference, densities of water and mercury",
+              "unknown": "Density of the oil layer",
+              "reasoning_steps": "Compute bottom gauge pressure from stratified layers; set equal to manometer pressure; cancel g; solve linear equation for the unknown density.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_QF7442E98286041C4"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P7_CH2_ST1_C010",
+      "name": "Pressure measurement in a non-inertial frame (effective gravity on barometric reading)",
+      "definition": "In a uniformly accelerating frame, hydrostatic balance involves an effective gravity vector; manometer/barometer readings scale inversely with the magnitude of this effective gravity.",
+      "patterns": [
+        {
+          "id": "P7_CH2_ST1_C010_QP001",
+          "description": "Given barometer height at rest and during uniform upward acceleration, use h'/h0 = g/(g + a) to solve for the elevator acceleration.",
+          "archetypes": [
+            {
+              "id": "P7_CH2_ST1_C010_QP001_A001",
+              "name": "reverse inference"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "P7_CH2_ST1_C010_QP001_P001",
+              "givens": "Rest barometer height, accelerated barometer height, gravitational acceleration",
+              "unknown": "Magnitude of the elevator’s upward acceleration",
+              "reasoning_steps": "Relate barometer heights via effective gravity; form ratio; solve algebraically for a.",
+              "difficulty": "S3",
+              "question_codes": [
+                "P7_CH2_ST1_Q78A69EC26E7145BA"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
