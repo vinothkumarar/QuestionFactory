@@ -16,6 +16,7 @@ def main():
     chapter = os.environ.get("MASTER_CHAPTER_CODE", "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_]+", chapter):
         raise ValueError("MASTER_CHAPTER_CODE must be a valid canonical chapter code")
+    all_subtopics = os.environ.get("ALL_SUBTOPICS", "false").lower() in ("true", "1", "yes")
     limit = int(os.environ.get("SUBTOPIC_LIMIT", "5"))
     offset = int(os.environ.get("SUBTOPIC_OFFSET", "0"))
     count = int(os.environ.get("QUESTION_COUNT", "5"))
@@ -37,8 +38,19 @@ def main():
     chapters = get("chapters?code=eq." + urllib.parse.quote(chapter, safe="") + "&select=id,code")
     if len(chapters) != 1:
         raise RuntimeError("Chapter not uniquely found in Master Syllabus")
-    subtopics = get("subtopics?chapter_id=eq." + chapters[0]["id"] +
-                    "&select=id,code,subtopic_name&order=code.asc&limit=" + str(limit) + "&offset=" + str(offset))
+    query = ("subtopics?chapter_id=eq." + chapters[0]["id"] +
+             "&select=id,code,subtopic_name&order=code.asc")
+    if all_subtopics:
+        subtopics = []
+        page_offset = offset
+        while True:
+            batch = get(query + "&limit=500&offset=" + str(page_offset))
+            subtopics.extend(batch)
+            if len(batch) < 500:
+                break
+            page_offset += len(batch)
+    else:
+        subtopics = get(query + "&limit=" + str(limit) + "&offset=" + str(offset))
     if not subtopics:
         raise RuntimeError("No Master Syllabus subtopics found")
     expected = os.environ.get("EXPECTED_FIRST_SUBTOPIC", "").strip()
