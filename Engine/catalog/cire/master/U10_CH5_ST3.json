@@ -155,6 +155,161 @@
           ]
         }
       ]
+    },
+    {
+      "id": "U10_CH5_ST3_C006",
+      "name": "Locus via foot of perpendicular from a fixed point to a variable tangent of a curve",
+      "definition": "Given a family of tangents to a curve, the foot of the perpendicular from a fixed point to each tangent traces a locus. This locus is found by combining the tangent equation and the perpendicular-foot formula, then eliminating parameters.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C006_QP001",
+          "description": "Given the family of tangents to xy = c^2 and the foot-of-perpendicular formula from the origin, eliminate the slope/parameter to obtain the locus in Cartesian form.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C006_QP001_A001",
+              "name": "locus via elimination from a parametric tangent and a geometric constraint"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C006_QP001_P001",
+              "givens": "Curve xy = c^2; all its tangents parameterized by t; origin as fixed point for perpendicular drop.",
+              "unknown": "Cartesian equation of the locus traced by the foot of the perpendicular from the origin to the tangents.",
+              "reasoning_steps": "1) Write tangent in parameter form. 2) Use perpendicular-foot formula from origin to a line. 3) Express foot coordinates in terms of parameter. 4) Eliminate parameter to get an algebraic relation between x and y.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST3_Q3DC1EE7354194D0B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C007",
+      "name": "Concurrency condition for a family of normals to a parabola using parameter relations",
+      "definition": "Normals to y^2 = 4ax at parameter t are linear equations in t. Concurrency of three such lines imposes equality of pairwise intersection abscissae, yielding a symmetric condition relating the parameters.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C007_QP001",
+          "description": "Given three normals to y^2 = 4ax at parameters t1, t2, t3 and their line equations, enforce concurrency by equating pairwise intersection coordinates to derive a parameter relation.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C007_QP001_A001",
+              "name": "multi-line concurrency via parameter elimination and symmetric identities"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C007_QP001_P001",
+              "givens": "Parabola y^2 = 4ax; normals at parameters t1, t2, t3 with known equation forms.",
+              "unknown": "Algebraic relation among t1, t2, t3 required for the three normals to meet at a point.",
+              "reasoning_steps": "1) Write normal lines as y = -t x + a t(t^2 + 2). 2) Compute intersection abscissae for each pair. 3) Equate the abscissae for concurrency. 4) Simplify to a symmetric parameter condition.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST3_QF38C61A51AF24920"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C008",
+      "name": "Existence of a common tangent via the distance of a parametric tangent family from a fixed point",
+      "definition": "A line y = mx + c is tangent to a circle centered at the origin of radius r iff |c|/sqrt(1 + m^2) = r. For a curve’s parametric family of tangents, the achievable distances from the origin determine the set of radii admitting a common tangent.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C008_QP001",
+          "description": "Parametrize all tangents to a cubic; express their perpendicular distance from the origin; analyze the image of this distance function to decide for which r a line can be tangent to both the cubic and the circle.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C008_QP001_A001",
+              "name": "existence via continuity and range analysis of a geometric functional on a tangent family"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C008_QP001_P001",
+              "givens": "Curve y = x^3 - 3x; circle x^2 + y^2 = r^2 centered at origin; all tangents to the cubic parametrized by t.",
+              "unknown": "The set of r > 0 for which a common tangent exists.",
+              "reasoning_steps": "1) Derive tangent equation in terms of parameter t. 2) Compute its distance from the origin. 3) Study limits and continuity of the distance function. 4) Conclude the range and hence feasibility for each r.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST3_Q49FC00548C8D4047"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C009",
+      "name": "Normal intercept constraints leading to parameter elimination",
+      "definition": "Normals to a curve can be parameterized by the point of contact. Constraints on axis intercepts of these normals produce algebraic relations in the parameter that, once solved, yield specific normal lines.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C009_QP001",
+          "description": "Impose the condition that the x- and y-intercepts of the normal at (t, t^3) to y = x^3 have equal magnitudes; solve for t and write the resulting normal lines.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C009_QP001_A001",
+              "name": "constraint satisfaction on derived geometric quantities of normals with parameter solving"
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C009_QP001_P001",
+              "givens": "Curve y = x^3; normal at a general point (t, t^3) with its intercepts on axes.",
+              "unknown": "All equations of normals whose x- and y-intercepts have equal magnitudes.",
+              "reasoning_steps": "1) Write normal line at parameter t; compute its intercepts with axes. 2) Impose equality of intercept magnitudes to get an algebraic equation in t. 3) Solve for t and substitute back to get line equations.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST3_Q22460CFFDA604089"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST3_C010",
+      "name": "Synthesis of a tangent condition for one conic with a normal condition for another curve via slope-intercept and parametric forms.",
+      "definition": "A line is tangent to a conic if its slope-intercept pair (m, c) satisfies the conic’s slope-form tangency relation. A line is normal to a curve at a point if its slope equals the negative reciprocal of the derivative there (or matches a known parametric normal). Matching a single line to be tangent to one curve and normal to another yields coupled constraints on (m, c) and the normal’s parameter, which can be solved or analyzed for the number of real solutions.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST3_C010_QP001",
+          "description": "Given explicit equations of an ellipse and a parabola, determine the number of real lines that are tangents to the ellipse and normals to the parabola. Use the ellipse’s slope-form tangent y = m x ± sqrt(4m^2 + 1) and the parabola’s parametric normal y = -t x + 2t + t^3 to equate slope m and intercept c, reduce to a polynomial in u = t^2, and analyze monotonicity to count admissible real solutions.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST3_C010_QP001_A001",
+              "name": "Multi-curve synthesis with orthogonality constraint, followed by elimination and monotonicity-based root counting."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST3_C010_QP001_P001",
+              "givens": "An ellipse x^2/4 + y^2 = 1 and a parabola y^2 = 4x; the requirement that one line satisfy a tangency condition to the ellipse and a normality condition to the parabola.",
+              "unknown": "The number of distinct real lines satisfying both conditions.",
+              "reasoning_steps": "- Represent the ellipse’s tangents in slope form to obtain a relation between m and c.\n- Represent the parabola’s normals in a parametric form giving a relation among m, c, and t.\n- Equate slope and intercept to eliminate c and m, producing an equation solely in t (or u = t^2).\n- Convert to a polynomial in u and use monotonicity on u ≥ 0 to count positive roots.\n- Map each admissible u back to distinct real lines and conclude the total count.",
+              "difficulty": "S4",
+              "question_codes": [
+                "U10_CH5_ST3_QDE7E355ABB4F4A12"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
