@@ -1,0 +1,160 @@
+{
+  "subtopic": "U10_CH5_ST4",
+  "concepts": [
+    {
+      "id": "U10_CH5_ST4_C001",
+      "name": "Simultaneous monotonicity and concavity on an interval via first- and second-derivative sign conditions.",
+      "definition": "A function is increasing on an interval if f'(x) ≥ 0 there, and concave down if f''(x) ≤ 0 there. For parameterized functions, these inequalities produce constraints on parameters.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C001_QP001",
+          "description": "Given a parametric function g(x) = ln x + m/x on a closed interval, determine parameter bounds that ensure g'(x) ≥ 0 and g''(x) ≤ 0 throughout the interval by reducing each to a monotone-in-x linear inequality evaluated at the interval’s extremal x.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C001_QP001_A001",
+              "name": "Parameter threshold via inequality synthesis."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C001_QP001_P001",
+              "givens": "Parametric function with explicit derivatives and a compact domain [a, b].",
+              "unknown": "Range of the parameter ensuring both monotonicity and concavity across the whole interval.",
+              "reasoning_steps": "- Compute g' and g''. - Reduce to inequalities involving x and the parameter. - Use monotonicity of the inequality’s x-dependence on [a, b] to evaluate at the worst-case endpoint. - Intersect the resulting parameter ranges.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST4_Q1C28C8B62D43448B"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C002",
+      "name": "Global concavity for a piecewise-defined function via concavity of pieces and slope-matching at the join.",
+      "definition": "A piecewise function is concave on its entire domain if each piece is concave and the derivative does not increase across junctions (derivative right-limit ≤ derivative left-limit); C^1 matching with nonpositive second derivatives on pieces suffices.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C002_QP001",
+          "description": "Given a quadratic branch and a logarithmic branch meeting at a point, enforce C^1 conditions (continuity and slope matching) and impose concavity constraints (sign of second derivatives) to determine parameter relations.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C002_QP001_A001",
+              "name": "Piecewise matching with global shape constraint."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C002_QP001_P001",
+              "givens": "Piecewise function with polynomial and log components; join location; requirement of concavity and C^1 at the join.",
+              "unknown": "Parameter relations (p, q, r) ensuring both C^1-smoothness at the join and global concavity.",
+              "reasoning_steps": "- Impose F continuity and derivative continuity at the join to get linear equations. - Impose p ≤ 0 for concavity of the quadratic piece. - Conclude ln x concavity for x ≥ 2. - Verify no upward derivative jump occurs; combine conditions.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST4_Q1DC7405B7A02405F"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C003",
+      "name": "Using second-derivative concavity and asymptotic behavior to ensure uniqueness of a positive maximizer and dominance of decay.",
+      "definition": "Strict concavity (f'' < 0) implies at most one stationary point, which must be the global maximum. Asymptotically, a −d q^2 term forces f(q)/q → −∞, ensuring strong decay.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C003_QP001",
+          "description": "Given a log-minus-linear-minus-quadratic profit, use f'' to assert strict concavity, evaluate f' at 0 and ∞ to locate a unique interior maximizer, and use leading-term asymptotics to enforce quadratic decay in the objective.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C003_QP001_A001",
+              "name": "Unimodality via derivative sign and asymptotic synthesis."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C003_QP001_P001",
+              "givens": "Profit function with positive parameters A, c, d; requirements on concavity, positivity of optimizer, and asymptotic decay rate.",
+              "unknown": "Parameter conditions ensuring strict concavity, unique q* > 0, and P(q)/q → −∞.",
+              "reasoning_steps": "- Compute P'' to ensure strict negativity for all q. - Check P'(0) and limit of P'(q) as q → ∞ to guarantee a unique positive root. - Analyze P(q)/q asymptotics to enforce quadratic dominance. - Intersect parameter constraints.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST4_QCDE30D94A6264B2E"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C004",
+      "name": "Coordinating endpoint derivatives under global concavity to enforce a change in monotonicity at a specified point.",
+      "definition": "For a concave function, knowing the signs of the derivative at distinct points determines intervals of increase/decrease; strict concavity (negative second derivative) ensures a unique interior maximum when the derivative changes sign from positive to negative.",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C004_QP001",
+          "description": "Given S(m) with parameters, require S″(m) < 0 for all m ≥ 0, S′(0) > 0, and S′(2) < 0. Reduce to inequalities on α and β and test discrete parameter pairs.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C004_QP001_A001",
+              "name": "Endpoint-derivative sign test under global concavity to force a unique turning behavior."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C004_QP001_P001",
+              "givens": "A twice-differentiable function with logarithmic and quadratic terms; constraints on derivative signs at two points and global concavity.",
+              "unknown": "A specific parameter pair (α, β) that satisfies derivative sign constraints concurrently with strict concavity.",
+              "reasoning_steps": "1) Compute S′ and S″. 2) Use S″ < 0 to note concavity holds for α, β > 0. 3) Apply S′(0) > 0 to confirm α > 0. 4) Enforce S′(2) < 0 to get β > α/12. 5) Check which option satisfies β > α/12.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST4_Q4C53D32BDA734A49"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10_CH5_ST4_C005",
+      "name": "Using first and second derivatives to deduce global monotonicity, count and type of stationary points, and existence/location of inflection points.",
+      "definition": "Monotonicity is determined by the sign of f': f' > 0 (increasing), f' < 0 (decreasing). Concavity is determined by f'': f'' > 0 (concave up), f'' < 0 (concave down). Inflection points are where f'' changes sign. The behavior of f' is governed by f'': if f'' has a unique zero with sign change, then f' has a unique extremum, which helps count zeros of f' (critical points of f).",
+      "patterns": [
+        {
+          "id": "U10_CH5_ST4_C005_QP001",
+          "description": "Given a concrete twice-differentiable function combining a cubic and a logarithm on [0, ∞), determine the correct global qualitative statement about its shape: number and type of critical points via f', and concavity/inflection via f'' and the monotonicity of an auxiliary polynomial-times-log expression.",
+          "archetypes": [
+            {
+              "id": "U10_CH5_ST4_C005_QP001_A001",
+              "name": "Multi-step deduction via derivative sign analysis and concavity-driven shape reasoning."
+            }
+          ],
+          "possibilities": [
+            {
+              "id": "U10_CH5_ST4_C005_QP001_P001",
+              "givens": "An explicit function f on a half-line involving a polynomial plus a concave log term; domain x ≥ 0; differentiability allows computing f' and f''.",
+              "unknown": "The correct global classification: count and nature of stationary points (including whether global min/max), and the existence and location range of inflection points with corresponding concavity intervals.",
+              "reasoning_steps": "- Compute f' and f'' explicitly. - Study f'': show the auxiliary function controlling f'' is strictly monotone so f'' has exactly one zero; conclude precisely one inflection point and the concavity change direction. - Use f'' to infer that f' has a single extremum (a global minimum). - Evaluate f'(0) and its limit as x→∞ to see that f' crosses zero exactly once; deduce f has exactly one critical point and determine its type from the sign change of f'. - Synthesize these to select the single option consistent with all findings.",
+              "difficulty": "S3",
+              "question_codes": [
+                "U10_CH5_ST4_Q2B4CEE5E0AA34D00"
+              ],
+              "rejections": 0,
+              "status": "generated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
