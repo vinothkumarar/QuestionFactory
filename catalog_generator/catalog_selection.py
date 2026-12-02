@@ -15,24 +15,25 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
     choices = []
     for concept in catalog.get("concepts", []):
         for pattern in concept.get("patterns", []):
-            for archetype in pattern.get("archetypes", []):
-                possibilities = pattern.get("possibilities", [])
-                for possibility in possibilities:
-                    choices.append({
-                        "concept_id": concept.get("id"),
-                        "concept": concept.get("name"),
-                        "qp_id": pattern.get("id"),
-                        "qp": pattern.get("description"),
-                        "archetype_id": archetype.get("id"),
-                        "archetype": archetype.get("name"),
-                        "possibility_id": possibility.get("id"),
-                        "givens": possibility.get("givens"),
-                        "unknown": possibility.get("unknown"),
-                        "reasoning_steps": possibility.get("reasoning_steps"),
-                        "difficulty": possibility.get("difficulty"),
-                        "status": possibility.get("status"),
-                        "existing_question_codes": possibility.get("question_codes", []),
-                    })
+            # In the live CIRE schema, possibilities belong to the QP.
+            # Archetypes are sibling descriptors, not possibility containers.
+            archetypes = pattern.get("archetypes", [])
+            for possibility in pattern.get("possibilities", []):
+                choices.append({
+                    "concept_id": concept.get("id"),
+                    "concept": concept.get("name"),
+                    "qp_id": pattern.get("id"),
+                    "qp": pattern.get("description"),
+                    "archetype_ids": [a.get("id") for a in archetypes],
+                    "archetypes": [a.get("name") for a in archetypes],
+                    "possibility_id": possibility.get("id"),
+                    "givens": possibility.get("givens"),
+                    "unknown": possibility.get("unknown"),
+                    "reasoning_steps": possibility.get("reasoning_steps"),
+                    "difficulty": possibility.get("difficulty"),
+                    "status": possibility.get("status"),
+                    "existing_question_codes": possibility.get("question_codes", []),
+                })
     if not choices:
         raise ValueError("ACTIVE catalog contains no discoverable possibilities; inspect catalog schema")
     return {
