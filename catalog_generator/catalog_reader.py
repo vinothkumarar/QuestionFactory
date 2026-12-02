@@ -1,0 +1,51 @@
+"""Read-only ACTIVE catalog lookup for the separate Catalog Generator.
+
+No changes to the existing Question Factory pipeline or question bank.
+Uses the same SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY already held in
+the server-side GitHub Actions environment. Never run in a browser.
+"""
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+
+CODE = re.compile(r"^[A-Z][A-Z0-9_]{2,59}$")
+
+def load_active_catalog(subtopic_code, *, url=None, key=None):
+    code = str(subtopic_code).strip().upper()
+    if not CODE.fullmatch(code):
+        raise ValueError("Invalid Master subtopic code")
+    url = (url or os.environ.get("SUPABASE_URL", "")).rstrip("/")
+    key = key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not url.startswith("https://") or not key:
+        raise RuntimeError("Server-side Supabase configuration missing")
+    query = urllib.parse.urlencode({
+        "select": "subtopic_code,concept_count,qp_count,archetype_count,possibility_count,catalog",
+        "subtopic_code": "eq." + code,
+        "limit": "1",
+    })
+    req = urllib.request.Request(
+        url + "/rest/v1/question_cire_catalog?" + query,
+        headers={"apikey": key, "Authorization": "Bearer " + key,
+                 "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as response:
+        rows = json.load(response)
+    if not rows:
+        raise LookupError("Catalog not found")
+    row = rows[0]
+    review = row["catalog"].get("_cire_review", {})
+    if str(review.get("status", "")).lower() != "active":
+        raise ValueError("Catalog is not ACTIVE")
+    return row
+
+def summary(row):
+    return {
+        "subtopic_code": row["subtopic_code"],
+        "status": "active",
+        "concept_count": row["concept_count"],
+        "qp_count": row["qp_count"],
+        "archetype_count": row["archetype_count"],
+        "possibility_count": row["possibility_count"],
+    }

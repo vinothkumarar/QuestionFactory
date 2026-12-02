@@ -119,6 +119,15 @@ distinct S1 patterns, generation must fail rather than invent cosmetic variants.
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
 Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the abstract givens, target unknown and distinctive reasoning pathway independent of numerical values. Avoid cosmetic variants.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
+    # Optional catalog-guided mode. The existing validators, reviewer, duplicate
+    # checks, retries, and question-bank writer below remain unchanged.
+    if os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes"):
+        from catalog_generator.catalog_selection import build_catalog_guidance, prompt_suffix
+        guidance = build_catalog_guidance(code, level)
+        prompt += prompt_suffix(guidance)
+        print(json.dumps({"catalog_guided": True,
+                          "catalog_possibilities": len(guidance["possibilities"]),
+                          "subtopic": code}), flush=True)
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")

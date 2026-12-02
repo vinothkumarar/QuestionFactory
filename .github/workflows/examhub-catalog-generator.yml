@@ -1,0 +1,58 @@
+name: ExamHub Catalog-Guided Question Generation
+on:
+  workflow_dispatch:
+    inputs:
+      subtopic_code:
+        description: ACTIVE Master catalog subtopic
+        required: true
+        default: U10_CH3_ST1
+        type: string
+      count:
+        description: Questions to attempt (1-20)
+        required: true
+        default: '5'
+        type: string
+      difficulty:
+        description: Existing difficulty levels
+        required: true
+        default: S1
+        type: choice
+        options: [S1, S2, S3, S4]
+      dry_run:
+        description: Validate only, never insert questions
+        required: true
+        default: true
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: examhub-catalog-generator
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5' }}
+      MASTER_SUBTOPIC_CODE: ${{ inputs.subtopic_code }}
+      QUESTION_COUNT: ${{ inputs.count }}
+      QUESTION_DIFFICULTY: ${{ inputs.difficulty }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      CATALOG_GUIDED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify server-side credentials
+        run: |
+          test -n "$OPENAI_API_KEY"
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+      - name: Install existing OpenAI SDK
+        run: python -m pip install 'openai>=1,<3'
+      - name: Run existing validation pipeline with ACTIVE catalog guidance
+        run: python -m Engine.integration.master_syllabus_pilot
