@@ -16,9 +16,7 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
     for concept in catalog.get("concepts", []):
         for pattern in concept.get("patterns", []):
             for archetype in pattern.get("archetypes", []):
-                possibilities = archetype.get("possibilities", [])
-                if not possibilities:
-                    possibilities = pattern.get("possibilities", [])
+                possibilities = pattern.get("possibilities", [])
                 for possibility in possibilities:
                     choices.append({
                         "concept_id": concept.get("id"),
@@ -31,6 +29,9 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
                         "givens": possibility.get("givens"),
                         "unknown": possibility.get("unknown"),
                         "reasoning_steps": possibility.get("reasoning_steps"),
+                        "difficulty": possibility.get("difficulty"),
+                        "status": possibility.get("status"),
+                        "existing_question_codes": possibility.get("question_codes", []),
                     })
     if not choices:
         raise ValueError("ACTIVE catalog contains no discoverable possibilities; inspect catalog schema")
