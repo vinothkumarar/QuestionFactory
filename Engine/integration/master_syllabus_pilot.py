@@ -119,12 +119,22 @@ distinct S1 patterns, generation must fail rather than invent cosmetic variants.
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
 Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the abstract givens, target unknown and distinctive reasoning pathway independent of numerical values. Avoid cosmetic variants.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
-    # Optional catalog-guided mode. The existing validators, reviewer, duplicate
-    # checks, retries, and question-bank writer below remain unchanged.
-    if os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes"):
-        from catalog_generator.catalog_selection import build_catalog_guidance, prompt_suffix
-        guidance = build_catalog_guidance(code, level)
-        prompt += prompt_suffix(guidance)
+    catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
+    if catalog_guided:
+        from catalog_generator.catalog_selection import (
+            build_catalog_guidance, select_targets, check_target_identity,
+            verify_target_semantics,
+        )
+        guidance=build_catalog_guidance(code,level)
+        targets=select_targets(guidance,count)
+        pending_targets=list(enumerate(targets))
+        prompt += ("\\nCatalog-guided mode: each generated question MUST follow the "
+                   "corresponding numbered catalog target exactly. Return the four "
+                   "string fields catalog_concept_id, catalog_qp_id, "
+                   "catalog_archetype_id and catalog_possibility_id, with exact "
+                   "existing IDs from its numbered target. No invented IDs. "
+                   "Do not simply copy the catalog example; produce a new "
+                   "valid question with the same reasoning pathway.\\n")
         print(json.dumps({"catalog_guided": True,
                           "catalog_possibilities": len(guidance["possibilities"]),
                           "subtopic": code}), flush=True)
@@ -132,18 +142,30 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
     accepted_questions=[]
-    metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"validator_rejected":0,"attempts":0}
+    metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"catalog_rejected":0,"validator_rejected":0,"attempts":0}
     feedback=""
     for attempt in range(1,max_attempts+1):
-        needed=count-len(accepted_questions)
+        needed=len(pending_targets) if catalog_guided else count-len(accepted_questions)
         if needed==0:
             break
         generation_prompt=prompt.replace("Generate exactly "+str(count), "Generate exactly "+str(needed))
         generation_prompt += (
-            "\nAlready accepted questions in this batch; do not repeat their reasoning: "
+            "\\nAlready accepted questions in this batch; do not repeat their reasoning: "
             +json.dumps([q["question_text"] for q in accepted_questions],ensure_ascii=False)
             +feedback
         )
+        if catalog_guided:
+            numbered=[{"slot":slot+1,"concept_id":t["concept_id"],
+                       "concept":t["concept"],"qp_id":t["qp_id"],"qp":t["qp"],
+                       "archetype_id":t["archetype_ids"][0] if len(t["archetype_ids"])==1 else None,
+                       "archetype":t["archetypes"],"possibility_id":t["possibility_id"],
+                       "givens":t["givens"],"unknown":t["unknown"],
+                       "reasoning_steps":t["reasoning_steps"]} for slot,t in pending_targets]
+            generation_prompt += ("\\nReturn one question per ordered target, in the "
+                "SAME ORDER with exact matching catalog IDs. If a target cannot be "
+                "meaningfully fulfilled, still return your best attempt for rejection; "
+                "never switch targets. TARGETS: "
+                +json.dumps(numbered,ensure_ascii=False))
         response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-5"),input=generation_prompt)
         raw=response.output_text.strip()
         if raw.startswith("```"):
@@ -156,7 +178,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                   "correct_option","answer","explanation","concept_tested","concept_definition","question_pattern","question_archetype","possibility_givens","possibility_unknown","possibility_reasoning_steps")
         metrics["generated_candidates"]+=len(candidates)
         structurally_valid=[]
-        for q in candidates:
+        for candidate_index,q in enumerate(candidates):
             if any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
                 continue
             options=[q["option_"+x] for x in "abcd"]
@@ -164,6 +186,13 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             if (len({x.strip().casefold() for x in options})!=4 or key not in "ABCD"
                 or q["answer"].strip()!=q["option_"+key.lower()].strip()):
                 continue
+            if catalog_guided:
+                slot,target=pending_targets[candidate_index]
+                if not check_target_identity(q,target):
+                    metrics["catalog_rejected"]+=1
+                    continue
+                q["_catalog_slot"]=slot
+                q["_catalog_target"]=target
             structurally_valid.append(q)
         metrics["format_rejected"]+=len(candidates)-len(structurally_valid)
         print(json.dumps({"attempt":attempt,"requested":needed,
@@ -188,7 +217,19 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                     metrics["answer_rejected"]+=1
                     print(json.dumps({"answer_rejected":i,"reason":str(exc)[:250]}),flush=True)
                     continue
+                if catalog_guided:
+                    try:
+                        q["_catalog_semantic_review"]=verify_target_semantics(
+                            client,q,q["_catalog_target"],
+                            model=os.environ.get("REVIEW_MODEL","gpt-5"))
+                    except (ValueError,RuntimeError,KeyError) as exc:
+                        metrics["catalog_rejected"]+=1
+                        print(json.dumps({"catalog_rejected":i,"reason":str(exc)[:250]}),flush=True)
+                        continue
                 accepted_questions.append(q)
+            if catalog_guided:
+                accepted_slots={q["_catalog_slot"] for q in accepted_questions}
+                pending_targets=[(slot,t) for slot,t in pending_targets if slot not in accepted_slots]
             print(json.dumps({"attempt":attempt,"duplicates_rejected":len(rejected),
                 "accepted_total":len(accepted_questions),"pending":count-len(accepted_questions)}),flush=True)
     if not accepted_questions:
@@ -198,7 +239,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "dry_run":os.environ.get("DRY_RUN","false").lower() in ("1","true","yes"),
                 "requested":count,"validated":0,"pending":count,"metrics":metrics,
                 "catalog_possibilities_available":len(guidance["possibilities"]),
-                "catalog_id_mapping_status":"not_assigned","questions":[],"result":"no_unique_questions"
+                "catalog_id_mapping_status":"none_accepted","questions":[],"result":"no_unique_questions"
             },ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"result":"no_unique_questions","metrics":metrics,"count":0,"requested":count,
                           "pending":count,"master_subtopic":code}),flush=True)
@@ -206,6 +247,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     questions=accepted_questions
     seen=set()
     records=[]
+    catalog_provenance={}
     def normalized_text(value):
         return " ".join(re.findall("[a-z0-9]+",value.casefold()))
     def near_duplicate(a,b):
@@ -251,6 +293,14 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         if not valid:
             metrics["validator_rejected"]+=1
             continue
+        if catalog_guided:
+            catalog_provenance[model.question_code]={
+                "catalog_concept_id":q["catalog_concept_id"],
+                "catalog_qp_id":q["catalog_qp_id"],
+                "catalog_archetype_id":q["catalog_archetype_id"],
+                "catalog_possibility_id":q["catalog_possibility_id"],
+                "catalog_semantic_review":q["_catalog_semantic_review"]
+            }
         records.append({"question_code":model.question_code,
             "subject_id":subj["id"],"unit_id":unit["id"],"chapter_id":ch["id"],"subtopic_id":st["id"],
             "question_text":q["question_text"],"option_a":q["option_a"],"option_b":q["option_b"],"option_c":q["option_c"],"option_d":q["option_d"],
@@ -278,8 +328,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "pending":count-len(records),
             "metrics":metrics,
             "catalog_possibilities_available":len(guidance["possibilities"]),
-            "catalog_id_mapping_status":"not_assigned",
-            "catalog_id_mapping_note":"Catalog was used as guidance; generated questions are not yet bound to a verified concept/QP/archetype/possibility ID.",
+            "catalog_id_mapping_status":"id_and_semantics_checked",
+            "catalog_id_mapping_note":"Catalog IDs validated against a real catalog path; an independent AI reviewer checked that the question follows its selected reasoning pattern. Not formal academic verification.",
             "questions":[{
                 "question_code":r["question_code"],
                 "question_text":r["question_text"],
@@ -289,10 +339,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "explanation":r["explanation"],
                 "concept_tested":r["concept_tested"],
                 "question_archetype":r["question_archetype"],
-                "catalog_concept_id":None,
-                "catalog_qp_id":None,
-                "catalog_archetype_id":None,
-                "catalog_possibility_id":None,
+                "catalog_concept_id":catalog_provenance[r["question_code"]]["catalog_concept_id"],
+                "catalog_qp_id":catalog_provenance[r["question_code"]]["catalog_qp_id"],
+                "catalog_archetype_id":catalog_provenance[r["question_code"]]["catalog_archetype_id"],
+                "catalog_possibility_id":catalog_provenance[r["question_code"]]["catalog_possibility_id"],
+                "catalog_semantic_review":catalog_provenance[r["question_code"]]["catalog_semantic_review"],
                 "review_status":"AI validated candidate; not academically verified"
             } for r in records]
         }
