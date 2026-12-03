@@ -54,6 +54,8 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
       - name: Install existing OpenAI SDK
         run: python -m pip install 'openai>=1,<3'
+      - name: Offline catalog provenance tests (no API credits)
+        run: python -m unittest catalog_generator.test_catalog_selection
       - name: Run existing validation pipeline with ACTIVE catalog guidance
         run: python -m Engine.integration.master_syllabus_pilot
       - name: Upload catalog validation report
