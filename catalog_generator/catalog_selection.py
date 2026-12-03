@@ -23,6 +23,10 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
             # Archetypes are sibling descriptors, not possibility containers.
             archetypes = pattern.get("archetypes", [])
             for possibility in pattern.get("possibilities", []):
+                # Zero-loss CIRE: retain historical possibilities in storage, but
+                # exclude deterministically marked redundant paths from generation.
+                if str(possibility.get("status", "")).lower() == "redundant":
+                    continue
                 choices.append({
                     "concept_id": concept.get("id"),
                     "concept": concept.get("name"),
