@@ -54,7 +54,7 @@ def prompt_suffix(guidance):
 
 def select_targets(guidance, count):
     """Deterministic difficulty-matched target schedule. No writes or model calls."""
-    choices = [p for p in guidance["possibilities"] if p.get("difficulty") == guidance["difficulty"]]
+    choices = [p for p in guidance["possibilities"] if p.get("difficulty") == guidance["difficulty"] and len(p.get("archetype_ids", [])) == 1 and p.get("concept_id") and p.get("qp_id") and p.get("possibility_id") and p["archetype_ids"][0]]
     if not choices:
         raise ValueError("No ACTIVE catalog possibilities for requested difficulty")
     if not 1 <= count <= 20:
@@ -96,7 +96,7 @@ def verify_target_semantics(client, question, target, model="gpt-5"):
     response = client.responses.create(model=model, input=prompt)
     raw=response.output_text.strip()
     if raw.startswith("```"):
-        raw=re.sub(r"^\\x60{3}(?:json)?\\s*|\\s*\\x60{3}$","",raw)
+        raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
     result=json.loads(raw)
     if not isinstance(result,dict) or result.get("verdict") not in ("pass","fail") or not isinstance(result.get("reason"),str):
         raise ValueError("Invalid independent catalog relevance review")
