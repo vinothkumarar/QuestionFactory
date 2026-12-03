@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       subtopic_code:
-        description: ACTIVE Master catalog subtopic
+        description: Saved Master CIRE catalog subtopic
         required: true
         default: U10_CH3_ST1
         type: string
@@ -42,7 +42,7 @@ jobs:
       QUESTION_DIFFICULTY: ${{ inputs.difficulty }}
       DRY_RUN: ${{ inputs.dry_run }}
       CATALOG_GUIDED: 'true'
-      CATALOG_LIVE_ENABLED: ${{ inputs.dry_run == false && inputs.count == '1' && inputs.difficulty == 'S1' && inputs.subtopic_code == 'U10_CH3_ST1' }}
+      CATALOG_LIVE_ENABLED: ${{ inputs.dry_run == false && fromJSON(inputs.count) <= 5 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,14 +57,13 @@ jobs:
         run: python -m pip install 'openai>=1,<3'
       - name: Offline catalog provenance tests (no API credits)
         run: python -m unittest catalog_generator.test_catalog_selection
-      - name: Enforce first-live-pilot limits
+      - name: Enforce bounded live draft limits
         if: ${{ inputs.dry_run == false }}
         run: |
-          test "$MASTER_SUBTOPIC_CODE" = 'U10_CH3_ST1'
-          test "$QUESTION_COUNT" = '1'
-          test "$QUESTION_DIFFICULTY" = 'S1'
+          test "$QUESTION_COUNT" -ge 1
+          test "$QUESTION_COUNT" -le 5
           test "$CATALOG_LIVE_ENABLED" = 'true'
-      - name: Run existing validation pipeline with ACTIVE catalog guidance
+      - name: Run existing validation pipeline with eligible saved catalog guidance
         run: python -m Engine.integration.master_syllabus_pilot
       - name: Upload catalog validation report
         if: ${{ always() }}
