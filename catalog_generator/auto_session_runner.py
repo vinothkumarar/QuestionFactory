@@ -71,7 +71,7 @@ def eligible_paths(catalog, difficulties):
                         and concept.get("id") and pattern.get("id")
                         and possibility.get("id") and archetypes[0].get("id")):
                     paths.append((possibility["difficulty"], possibility["id"]))
-    return paths
+    return sorted(paths, key=lambda item: DIFFICULTIES.index(item[0]))
 
 
 def next_target(paths, saved_counts, attempted):
@@ -143,7 +143,7 @@ def process(session_id, *, launch_timeout_sec=540):
         completed = subprocess.run(
             [sys.executable, "-m", "Engine.integration.master_syllabus_pilot"],
             env=env, text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=780, check=False)
+            stderr=subprocess.STDOUT, timeout=240, check=False)
         (output_dir / ("batch_" + str(batch_index) + ".log")).write_text(
             completed.stdout[-45000:], encoding="utf-8")
         report_file = Path("catalog_generator_run_report.json")
@@ -195,7 +195,19 @@ def main():
     session_id = os.environ.get("CATALOG_AUTO_SESSION_ID", "")
     if not SESSION_ID_PATTERN.fullmatch(session_id):
         raise ValueError("CATALOG_AUTO_SESSION_ID must be a UUID")
-    process(session_id)
+    try:
+        process(session_id)
+    except Exception as exc:
+        print(json.dumps({"auto_runner_error": str(exc)[:400]}), file=sys.stderr, flush=True)
+        try:
+            current=session_row(session_id)
+            if current["status"] in ("queued", "running"):
+                update_session(session_id, {
+                    "status":"failed", "last_error":str(exc)[:350]
+                },expected_status=current["status"])
+        except Exception as status_error:
+            print("Could not store runner failure: "+str(status_error)[:250],file=sys.stderr)
+        raise
 
 
 if __name__ == "__main__":
