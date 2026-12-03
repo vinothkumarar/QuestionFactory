@@ -130,7 +130,17 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         saturation=assess_saturation(guidance,saved_counts)
         print(json.dumps({"catalog_coverage":saturation,
                           "used_possibilities":dict(saved_counts)},ensure_ascii=False),flush=True)
-        targets=select_targets(guidance,count,saved_counts)
+        requested_possibility=os.environ.get("CATALOG_TARGET_POSSIBILITY_ID","").strip()
+        if requested_possibility:
+            if count != 1:
+                raise ValueError("Explicit catalog target requires exactly one question")
+            possible=[p for p in guidance["possibilities"] if p["possibility_id"]==requested_possibility
+                      and p.get("difficulty")==level and len(p.get("archetype_ids",[]))==1]
+            if len(possible)!=1:
+                raise ValueError("Requested catalog possibility is not valid at selected difficulty")
+            targets=possible
+        else:
+            targets=select_targets(guidance,count,saved_counts)
         pending_targets=list(enumerate(targets))
         prompt += ("\\nCatalog-guided mode: each generated question MUST follow the "
                    "corresponding numbered catalog target exactly. Return the four "
