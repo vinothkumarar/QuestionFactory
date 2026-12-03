@@ -25,7 +25,7 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
             for possibility in pattern.get("possibilities", []):
                 # Zero-loss CIRE: retain historical possibilities in storage, but
                 # exclude deterministically marked redundant paths from generation.
-                if str(possibility.get("status", "")).lower() == "redundant":
+                if str(possibility.get("status", "generated")).lower() in {"redundant", "needs_correction", "invalid", "rejected", "blocked", "saturated", "disabled", "quarantined"}:
                     continue
                 choices.append({
                     "concept_id": concept.get("id"),
@@ -43,7 +43,7 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
                     "existing_question_codes": possibility.get("question_codes", []),
                 })
     if not choices:
-        raise ValueError("ACTIVE catalog contains no discoverable possibilities; inspect catalog schema")
+        raise ValueError("Saved catalog contains no eligible possibilities; inspect catalog schema")
     return {
         "subtopic_code": row["subtopic_code"],
         "difficulty": difficulty,
@@ -51,7 +51,7 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
         "academic_verified": catalog.get("_cire_review", {}).get("academic_verified") is True,
         "unexplored_reasoning": catalog.get("_cire_review", {}).get("coverage_assessment", {}).get("unexplored_reasoning", []),
         "instruction": (
-            "Use the following existing ACTIVE catalog possibilities as the "
+            "Use the following eligible SAVED catalog possibilities as the "
             "generation blueprint. Preserve their intended reasoning, but "
             "do not merely change numbers or wording to claim uniqueness. "
             "All existing question validation, independent review, duplicate "
@@ -61,7 +61,7 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
     }
 
 def prompt_suffix(guidance):
-    return "\nACTIVE CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
+    return "\nSAVED CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
 
 def load_saved_catalog_coverage(subtopic_code, *, url=None, key=None):
     """Return saved question counts per possibility; read-only, fail closed."""
@@ -126,7 +126,7 @@ def select_targets(guidance, count, saved_counts=None):
              and p.get("concept_id") and p.get("qp_id") and p.get("possibility_id")
              and p["archetype_ids"][0]]
     if not choices:
-        raise ValueError("No eligible ACTIVE catalog possibilities for requested difficulty")
+        raise ValueError("No eligible saved catalog possibilities for requested difficulty")
     counts=Counter(saved_counts or {})
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
