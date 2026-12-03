@@ -42,6 +42,7 @@ jobs:
       QUESTION_DIFFICULTY: ${{ inputs.difficulty }}
       DRY_RUN: ${{ inputs.dry_run }}
       CATALOG_GUIDED: 'true'
+      CATALOG_LIVE_ENABLED: ${{ inputs.dry_run == false && inputs.count == '1' && inputs.difficulty == 'S1' && inputs.subtopic_code == 'U10_CH3_ST1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,6 +57,13 @@ jobs:
         run: python -m pip install 'openai>=1,<3'
       - name: Offline catalog provenance tests (no API credits)
         run: python -m unittest catalog_generator.test_catalog_selection
+      - name: Enforce first-live-pilot limits
+        if: ${{ inputs.dry_run == false }}
+        run: |
+          test "$MASTER_SUBTOPIC_CODE" = 'U10_CH3_ST1'
+          test "$QUESTION_COUNT" = '1'
+          test "$QUESTION_DIFFICULTY" = 'S1'
+          test "$CATALOG_LIVE_ENABLED" = 'true'
       - name: Run existing validation pipeline with ACTIVE catalog guidance
         run: python -m Engine.integration.master_syllabus_pilot
       - name: Upload catalog validation report
