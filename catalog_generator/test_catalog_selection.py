@@ -24,6 +24,30 @@ class CatalogSelectionTests(unittest.TestCase):
         self.assertEqual(result["possibilities"][0]["archetype_ids"], ["A1", "A2"])
         self.assertEqual(result["possibilities"][0]["possibility_id"], "P1")
 
+    @patch("catalog_generator.catalog_selection.load_active_catalog")
+    def test_saved_unreviewed_catalog_remains_eligible(self, load):
+        load.return_value = {
+            "subtopic_code": "P7_CH2_ST1",
+            "catalog": {
+                "_cire_review": {"status": "needs_correction"},
+                "concepts": [{"id": "C1", "name": "Pressure", "patterns": [{
+                    "id": "QP1", "description": "Apply pressure",
+                    "archetypes": [{"id": "A1", "name": "Direct"}],
+                    "possibilities": [
+                        {"id": "P1", "difficulty": "S1", "status": "generated",
+                         "givens": "force area", "unknown": "pressure", "reasoning_steps": ["P=F/A"]},
+                        {"id": "P2", "difficulty": "S1", "status": "redundant",
+                         "givens": "force area", "unknown": "pressure", "reasoning_steps": ["P=F/A"]},
+                        {"id": "P3", "difficulty": "S1", "status": "invalid",
+                         "givens": "force", "unknown": "pressure", "reasoning_steps": ["missing area"]},
+                    ]
+                }]}]
+            }
+        }
+        guidance = build_catalog_guidance("P7_CH2_ST1")
+        self.assertEqual([v["possibility_id"] for v in guidance["possibilities"]], ["P1"])
+        self.assertEqual(select_targets(guidance, 1)[0]["possibility_id"], "P1")
+
     def test_target_selection_and_identity(self):
         guidance={"difficulty":"S1","possibilities":[
             {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
