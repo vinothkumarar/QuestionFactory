@@ -365,19 +365,18 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         # tests and an authenticated admin live-dispatch gate are complete.
         if os.environ.get("CATALOG_LIVE_ENABLED","false").lower() not in ("1","true","yes"):
             raise RuntimeError("Catalog live saving is not enabled. Validate-only remains available.")
-        inserted=[]
-        for record in records:
-            provenance={
-                "subtopic_code":code,
-                **catalog_provenance[record["question_code"]],
-            }
-            result=api("rpc/save_catalog_question_atomic","POST",{
-                "p_question":record,
-                "p_provenance":provenance,
-            })
-            if not isinstance(result,dict) or result.get("saved") is not True or not result.get("id"):
-                raise RuntimeError("Atomic catalog insert returned an invalid result")
-            inserted.append(result)
+        items=[{
+            "question":record,
+            "provenance":{"subtopic_code":code, **catalog_provenance[record["question_code"]]}
+        } for record in records]
+        batch_result=api("rpc/save_catalog_questions_batch_atomic","POST",{"p_items":items})
+        if not isinstance(batch_result,dict) or batch_result.get("saved") is not True or batch_result.get("count")!=len(records):
+            raise RuntimeError("Atomic catalog batch insert returned an invalid result")
+        inserted=batch_result.get("records")
+        if not isinstance(inserted,list) or len(inserted)!=len(records) or any(
+                not isinstance(row,dict) or row.get("saved") is not True or not row.get("id")
+                for row in inserted):
+            raise RuntimeError("Atomic catalog batch response has missing records")
         print(json.dumps({"result":"catalog_drafts_inserted","metrics":metrics,
              "count":len(inserted),"requested":count,"pending":count-len(inserted),
              "master_subtopic":code,"ids":[q["id"] for q in inserted],
