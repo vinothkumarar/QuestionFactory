@@ -123,10 +123,14 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     if catalog_guided:
         from catalog_generator.catalog_selection import (
             build_catalog_guidance, select_targets, check_target_identity,
-            verify_target_semantics,
+            verify_target_semantics, load_saved_catalog_coverage, assess_saturation,
         )
         guidance=build_catalog_guidance(code,level)
-        targets=select_targets(guidance,count)
+        saved_counts=load_saved_catalog_coverage(code,url=base,key=key)
+        saturation=assess_saturation(guidance,saved_counts)
+        print(json.dumps({"catalog_coverage":saturation,
+                          "used_possibilities":dict(saved_counts)},ensure_ascii=False),flush=True)
+        targets=select_targets(guidance,count,saved_counts)
         pending_targets=list(enumerate(targets))
         prompt += ("\\nCatalog-guided mode: each generated question MUST follow the "
                    "corresponding numbered catalog target exactly. Return the four "
