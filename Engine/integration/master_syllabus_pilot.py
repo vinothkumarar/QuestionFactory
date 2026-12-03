@@ -253,6 +253,43 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
 
     print(json.dumps({"unique_validated":len(records),"requested":count,
                       "pending":count-len(records),"master_subtopic":code}),flush=True)
+    # Catalog-guided run artifact for auditable validation. The report is a
+    # runner-local file only; the GitHub workflow uploads it as a private artifact.
+    # Per-question catalog IDs are intentionally NOT invented: the current
+    # engine uses the catalog as prompt guidance but does not persist an
+    # authoritative selected possibility_id for each accepted question.
+    if os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes"):
+        report_file=Path("catalog_generator_run_report.json")
+        report={
+            "schema_version":1,
+            "subtopic_code":code,
+            "difficulty":level,
+            "dry_run":os.environ.get("DRY_RUN","false").lower() in ("1","true","yes"),
+            "requested":count,
+            "validated":len(records),
+            "pending":count-len(records),
+            "metrics":metrics,
+            "catalog_possibilities_available":len(guidance["possibilities"]),
+            "catalog_id_mapping_status":"not_assigned",
+            "catalog_id_mapping_note":"Catalog was used as guidance; generated questions are not yet bound to a verified concept/QP/archetype/possibility ID.",
+            "questions":[{
+                "question_code":r["question_code"],
+                "question_text":r["question_text"],
+                "options":{k:r["option_"+k] for k in "abcd"},
+                "correct_option":r["correct_option"],
+                "answer":r["answer"],
+                "explanation":r["explanation"],
+                "concept_tested":r["concept_tested"],
+                "question_archetype":r["question_archetype"],
+                "catalog_concept_id":None,
+                "catalog_qp_id":None,
+                "catalog_archetype_id":None,
+                "catalog_possibility_id":None,
+                "review_status":"AI validated candidate; not academically verified"
+            } for r in records]
+        }
+        report_file.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+        print(json.dumps({"catalog_report_written":str(report_file),"question_count":len(records)}),flush=True)
     # Structural validation is not mathematical proof; drafts require review.
     if os.environ.get("DRY_RUN","false").lower() in ("1","true","yes"):
         print(json.dumps({"result":"validated_dry_run","metrics":metrics,"count":len(records),"requested":count,"pending":count-len(records),"master_subtopic":code,"question_codes":[q["question_code"] for q in records]}))
