@@ -67,7 +67,8 @@ def eligible_paths(catalog, difficulties):
             if len(archetypes) != 1:
                 continue  # fail closed for ambiguous ID mappings
             for possibility in pattern.get("possibilities", []):
-                if (possibility.get("difficulty") in difficulties
+                if (str(possibility.get("status", "generated")).lower() not in {"redundant", "needs_correction", "invalid", "rejected", "blocked", "saturated", "disabled", "quarantined"}
+                        and possibility.get("difficulty") in difficulties
                         and concept.get("id") and pattern.get("id")
                         and possibility.get("id") and archetypes[0].get("id")):
                     paths.append((possibility["difficulty"], possibility["id"]))
