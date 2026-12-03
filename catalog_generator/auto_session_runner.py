@@ -131,7 +131,14 @@ def process(session_id, *, launch_timeout_sec=540):
             key=os.environ["SUPABASE_SERVICE_ROLE_KEY"])
         target = next_target(paths, coverage, attempted)
         if target is None:
-            status = "coverage_review"
+            # Exhausting today's attempt list is not saturation if any
+            # possibility remains uncovered (e.g. failed question attempts).
+            remaining=[pid for _,pid in paths if coverage.get(pid,0)==0]
+            status = "paused" if remaining else "coverage_review"
+            if remaining:
+                update_session(session_id, {
+                    "last_error":"Uncovered catalog possibilities remain after attempted batches; review failures before resuming."
+                })
             break
         level, possibility_id = target
         env = dict(os.environ)
