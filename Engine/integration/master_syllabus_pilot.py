@@ -387,7 +387,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "accepted":len(records),"saved":len(inserted),"failed":len(save_failures),
             "failures":save_failures
         }}),flush=True)
-        print(json.dumps({"result":"catalog_drafts_inserted","metrics":metrics,
+        print(json.dumps({"result":"catalog_drafts_partially_inserted" if save_failures else "catalog_drafts_inserted","metrics":metrics,
              "count":len(inserted),"requested":count,"pending":count-len(inserted), "save_failures":save_failures,
              "master_subtopic":code,"ids":[q["id"] for q in inserted],
              "possibility_ids":[q["possibility_id"] for q in inserted]}),flush=True)
