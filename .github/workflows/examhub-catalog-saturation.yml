@@ -36,7 +36,7 @@ jobs:
       - name: Offline regression tests before spending credits
         run: |
           python -m compileall -q catalog_generator Engine/integration/master_syllabus_pilot.py
-          python -m unittest catalog_generator.test_catalog_selection -v
+          python -m unittest catalog_generator.test_catalog_selection catalog_generator.test_auto_session_runner -v
       - name: Execute persisted bounded session
         run: python -m catalog_generator.auto_session_runner
       - name: Upload session progress reports
