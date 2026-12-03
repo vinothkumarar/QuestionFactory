@@ -357,6 +357,10 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         print(json.dumps({"result":"no_valid_drafts","metrics":metrics,"count":0,"requested":count,
                           "pending":count,"master_subtopic":code}),flush=True)
         return
+    # Until provenance is persisted atomically alongside the question,
+    # catalog-guided execution must not create live drafts through GitHub directly.
+    if catalog_guided:
+        raise RuntimeError("CATALOG_GUIDED live writes disabled until verified catalog provenance persistence is implemented")
     inserted=api("questions","POST",records)
     if len(inserted)!=len(records):
         raise RuntimeError("Unexpected insert count")
