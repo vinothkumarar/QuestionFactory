@@ -192,6 +192,14 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             print(json.dumps({"attempt":attempt,"duplicates_rejected":len(rejected),
                 "accepted_total":len(accepted_questions),"pending":count-len(accepted_questions)}),flush=True)
     if not accepted_questions:
+        if os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes"):
+            Path("catalog_generator_run_report.json").write_text(json.dumps({
+                "schema_version":1,"subtopic_code":code,"difficulty":level,
+                "dry_run":os.environ.get("DRY_RUN","false").lower() in ("1","true","yes"),
+                "requested":count,"validated":0,"pending":count,"metrics":metrics,
+                "catalog_possibilities_available":len(guidance["possibilities"]),
+                "catalog_id_mapping_status":"not_assigned","questions":[],"result":"no_unique_questions"
+            },ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"result":"no_unique_questions","metrics":metrics,"count":0,"requested":count,
                           "pending":count,"master_subtopic":code}),flush=True)
         return
