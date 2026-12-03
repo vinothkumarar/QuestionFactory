@@ -5,6 +5,10 @@ for independent answer review, reasoning uniqueness, and persistence.
 """
 import json
 import re
+import os
+import urllib.parse
+import urllib.request
+from collections import Counter
 from catalog_generator.catalog_reader import load_active_catalog
 
 def build_catalog_guidance(subtopic_code, difficulty="S1"):
@@ -39,6 +43,9 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
     return {
         "subtopic_code": row["subtopic_code"],
         "difficulty": difficulty,
+        "saturation_status": catalog.get("_cire_review", {}).get("saturation_status", "open"),
+        "academic_verified": catalog.get("_cire_review", {}).get("academic_verified") is True,
+        "unexplored_reasoning": catalog.get("_cire_review", {}).get("coverage_assessment", {}).get("unexplored_reasoning", []),
         "instruction": (
             "Use the following existing ACTIVE catalog possibilities as the "
             "generation blueprint. Preserve their intended reasoning, but "
@@ -52,15 +59,81 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
 def prompt_suffix(guidance):
     return "\nACTIVE CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
 
-def select_targets(guidance, count):
-    """Deterministic difficulty-matched target schedule. No writes or model calls."""
-    choices = [p for p in guidance["possibilities"] if p.get("difficulty") == guidance["difficulty"] and len(p.get("archetype_ids", [])) == 1 and p.get("concept_id") and p.get("qp_id") and p.get("possibility_id") and p["archetype_ids"][0]]
-    if not choices:
-        raise ValueError("No ACTIVE catalog possibilities for requested difficulty")
-    if not 1 <= count <= 20:
+def load_saved_catalog_coverage(subtopic_code, *, url=None, key=None):
+    """Return saved question counts per possibility; read-only, fail closed."""
+    url=(url or os.environ.get("SUPABASE_URL","")).rstrip("/")
+    key=key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")
+    if not url.startswith("https://") or not key:
+        raise RuntimeError("Saved catalog coverage cannot be checked")
+    counts=Counter()
+    for page in range(100):
+        query=urllib.parse.urlencode({
+            "select":"possibility_id",
+            "subtopic_code":"eq."+str(subtopic_code),
+            "limit":"1000",
+            "offset":str(page*1000),
+        })
+        request=urllib.request.Request(
+            url+"/rest/v1/question_catalog_provenance?"+query,
+            headers={"apikey":key,"Authorization":"Bearer "+key},
+        )
+        with urllib.request.urlopen(request,timeout=30) as response:
+            rows=json.load(response)
+        if not isinstance(rows,list):
+            raise RuntimeError("Invalid catalog coverage response")
+        for row in rows:
+            if row.get("possibility_id"):
+                counts[row["possibility_id"]]+=1
+        if len(rows)<1000:
+            return counts
+    raise RuntimeError("Catalog coverage exceeds 100000 saved question mappings")
+
+
+def assess_saturation(guidance, saved_counts):
+    """Coverage alone NEVER proves reasoning-level saturation."""
+    eligible=[p for p in guidance["possibilities"] if p.get("difficulty")==guidance["difficulty"]
+              and len(p.get("archetype_ids",[]))==1]
+    total=len(eligible)
+    used=sum(1 for p in eligible if saved_counts.get(p["possibility_id"],0)>0)
+    explicitly_saturated=str(guidance.get("saturation_status","open")).lower()=="saturated"
+    # Treat explicit saturation as valid only with documented evidence.
+    evidence_complete=(guidance.get("academic_verified") is True
+        and not guidance.get("unexplored_reasoning")
+        and used==total and total>0)
+    if explicitly_saturated and evidence_complete:
+        status="saturated"
+    elif total and used==total:
+        status="coverage_complete_review_required"
+    else:
+        status="open"
+    return {"status":status,"difficulty":guidance["difficulty"],
+        "possibilities":total,"covered":used,"uncovered":total-used,
+        "saved_question_count":sum(saved_counts.get(p["possibility_id"],0) for p in eligible),
+        "note":"Coverage is not proof of saturation; reasoning exhaustion needs reviewed evidence."}
+
+
+def select_targets(guidance, count, saved_counts=None):
+    """Prioritize least-used catalog possibilities, without regenerating the catalog."""
+    if not 1<=count<=20:
         raise ValueError("Question count must be 1-20")
-    # Prefer distinct reasoning paths before reusing a target for larger requests.
-    return [choices[i % len(choices)] for i in range(count)]
+    choices=[p for p in guidance["possibilities"]
+             if p.get("difficulty")==guidance["difficulty"]
+             and len(p.get("archetype_ids",[]))==1
+             and p.get("concept_id") and p.get("qp_id") and p.get("possibility_id")
+             and p["archetype_ids"][0]]
+    if not choices:
+        raise ValueError("No eligible ACTIVE catalog possibilities for requested difficulty")
+    counts=Counter(saved_counts or {})
+    if assess_saturation(guidance,counts)["status"]=="saturated":
+        raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
+    selected=[]
+    for _ in range(count):
+        choice=min(enumerate(choices),key=lambda item:
+            (counts.get(item[1]["possibility_id"],0),
+             item[0]))[1]
+        selected.append(choice)
+        counts[choice["possibility_id"]]+=1
+    return selected
 
 
 def check_target_identity(question, target):
