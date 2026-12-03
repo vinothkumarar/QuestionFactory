@@ -85,8 +85,8 @@ def next_target(paths, saved_counts, attempted):
 
 def process(session_id, *, launch_timeout_sec=540):
     session = session_row(session_id)
-    if session["status"] not in ("queued", "running"):
-        raise RuntimeError("Session must be queued or running")
+    if session["status"] != "queued":
+        raise RuntimeError("Session must be queued; an existing running session cannot be claimed again")
     if session["mode"] != "live":
         raise RuntimeError("Automatic runner currently supports live draft mode only")
     if session["batch_size"] != 1:
@@ -105,10 +105,9 @@ def process(session_id, *, launch_timeout_sec=540):
     paths = eligible_paths(review, difficulties)
     if not paths:
         raise RuntimeError("No eligible catalog possibilities")
-    if session["status"] == "queued":
-        claimed = update_session(session_id, {"status": "running"}, expected_status="queued")
-        if not claimed:
-            return {"status": "not_claimed"}
+    claimed = update_session(session_id, {"status": "running"}, expected_status="queued")
+    if len(claimed) != 1:
+        return {"status": "not_claimed"}
     output_dir = Path("auto_run_reports")
     output_dir.mkdir(exist_ok=True)
     last_progress = dict(session.get("progress") or {})
