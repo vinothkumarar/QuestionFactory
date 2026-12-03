@@ -357,10 +357,32 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         print(json.dumps({"result":"no_valid_drafts","metrics":metrics,"count":0,"requested":count,
                           "pending":count,"master_subtopic":code}),flush=True)
         return
-    # Until provenance is persisted atomically alongside the question,
-    # catalog-guided execution must not create live drafts through GitHub directly.
     if catalog_guided:
-        raise RuntimeError("CATALOG_GUIDED live writes disabled until verified catalog provenance persistence is implemented")
+        # Save the draft AND its exact reviewed CIRE path in a single
+        # transaction via the service-role-only Postgres RPC. A failure leaves
+        # neither a standalone question nor an orphan provenance row.
+        # Deliberately disabled in the current workflow until integration
+        # tests and an authenticated admin live-dispatch gate are complete.
+        if os.environ.get("CATALOG_LIVE_ENABLED","false").lower() not in ("1","true","yes"):
+            raise RuntimeError("Catalog live saving is not enabled. Validate-only remains available.")
+        inserted=[]
+        for record in records:
+            provenance={
+                "subtopic_code":code,
+                **catalog_provenance[record["question_code"]],
+            }
+            result=api("rpc/save_catalog_question_atomic","POST",{
+                "p_question":record,
+                "p_provenance":provenance,
+            })
+            if not isinstance(result,dict) or result.get("saved") is not True or not result.get("id"):
+                raise RuntimeError("Atomic catalog insert returned an invalid result")
+            inserted.append(result)
+        print(json.dumps({"result":"catalog_drafts_inserted","metrics":metrics,
+             "count":len(inserted),"requested":count,"pending":count-len(inserted),
+             "master_subtopic":code,"ids":[q["id"] for q in inserted],
+             "possibility_ids":[q["possibility_id"] for q in inserted]}),flush=True)
+        return
     inserted=api("questions","POST",records)
     if len(inserted)!=len(records):
         raise RuntimeError("Unexpected insert count")
