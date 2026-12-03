@@ -1,7 +1,7 @@
 """No-network, no-credit checks for catalog guidance and dry-run wiring."""
 import unittest
 from unittest.mock import patch
-from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity
+from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity, assess_saturation
 
 class CatalogSelectionTests(unittest.TestCase):
     @patch("catalog_generator.catalog_selection.load_active_catalog")
@@ -42,6 +42,35 @@ class CatalogSelectionTests(unittest.TestCase):
             "catalog_concept_id":"C1","catalog_qp_id":"QP1",
             "catalog_archetype_id":"A1","catalog_possibility_id":"P999"
         },targets[0]))
+
+    def test_saved_coverage_prioritizes_uncovered_target(self):
+        guidance={"difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
+             "possibility_id":"P2","difficulty":"S1"},
+            {"concept_id":"C3","qp_id":"QP3","archetype_ids":["A3"],
+             "possibility_id":"P3","difficulty":"S1"}]}
+        targets=select_targets(guidance,3,{"P1":2})
+        self.assertEqual([t["possibility_id"] for t in targets],["P2","P3","P2"])
+
+    def test_full_coverage_not_saturation(self):
+        guidance={"difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"}],
+            "saturation_status":"open","academic_verified":False,
+            "unexplored_reasoning":[]}
+        assessment=assess_saturation(guidance,{"P1":1})
+        self.assertEqual(assessment["status"],"coverage_complete_review_required")
+        self.assertEqual(select_targets(guidance,1,{"P1":1})[0]["possibility_id"],"P1")
+
+    def test_unverified_catalog_cannot_claim_saturated(self):
+        guidance={"difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"}],
+            "saturation_status":"saturated","academic_verified":False,
+            "unexplored_reasoning":[]}
+        self.assertNotEqual(assess_saturation(guidance,{"P1":1})["status"],"saturated")
 
     def test_no_difficulty_match_fails_closed(self):
         with self.assertRaises(ValueError):
