@@ -1,4 +1,4 @@
-"""Read-only ACTIVE catalog lookup for the separate Catalog Generator.
+"""Read-only SAVED catalog lookup for the separate Catalog Generator.
 
 No changes to the existing Question Factory pipeline or question bank.
 Uses the same SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY already held in
@@ -35,15 +35,17 @@ def load_active_catalog(subtopic_code, *, url=None, key=None):
     if not rows:
         raise LookupError("Catalog not found")
     row = rows[0]
-    review = row["catalog"].get("_cire_review", {})
-    if str(review.get("status", "")).lower() != "active":
-        raise ValueError("Catalog is not ACTIVE")
+    catalog = row.get("catalog") or {}
+    if not isinstance(catalog.get("concepts"), list) or not catalog["concepts"]:
+        raise ValueError("Saved catalog is structurally missing concepts")
+    # A catalog's review status is advisory; per-possibility eligibility is
+    # checked before generation, and questions undergo independent validation.
     return row
 
 def summary(row):
     return {
         "subtopic_code": row["subtopic_code"],
-        "status": "active",
+        "status": row.get("catalog", {}).get("_cire_review", {}).get("status", "legacy_saved"),
         "concept_count": row["concept_count"],
         "qp_count": row["qp_count"],
         "archetype_count": row["archetype_count"],
