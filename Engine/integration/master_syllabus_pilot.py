@@ -367,7 +367,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             raise RuntimeError("Catalog live saving is not enabled. Validate-only remains available.")
         # Commit each accepted question and its provenance as ONE atomic unit.
         # A bad record never rolls back the other accepted records.
-        # Preserve stable question codes on retries, so replay is idempotent.
+        # Report failures with original question codes; replay requires checking existing rows.
         inserted=[]
         save_failures=[]
         for record in records:
@@ -383,6 +383,20 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 failure={"question_code":record["question_code"],"error":str(exc)[:350]}
                 save_failures.append(failure)
                 print(json.dumps({"catalog_save_failed":failure}),flush=True)
+        # Keep all accepted question texts in the report even when their
+        # persistence fails, so a later recovery can reuse them without AI.
+        report_path=Path("catalog_generator_run_report.json")
+        if report_path.exists():
+            report=json.loads(report_path.read_text(encoding="utf-8"))
+            saved_codes={q["question_code"] for q in inserted}
+            failed_by_code={q["question_code"]:q["error"] for q in save_failures}
+            for q in report.get("questions",[]):
+                c=q["question_code"]
+                q["persistence_status"]="saved" if c in saved_codes else "save_failed"
+                if c in failed_by_code:
+                    q["persistence_error"]=failed_by_code[c]
+            report["persistence"]={"saved":len(inserted),"failed":len(save_failures)}
+            report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"catalog_save_summary":{
             "accepted":len(records),"saved":len(inserted),"failed":len(save_failures),
             "failures":save_failures
