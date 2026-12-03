@@ -51,3 +51,55 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
 
 def prompt_suffix(guidance):
     return "\nACTIVE CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
+
+def select_targets(guidance, count):
+    """Deterministic difficulty-matched target schedule. No writes or model calls."""
+    choices = [p for p in guidance["possibilities"] if p.get("difficulty") == guidance["difficulty"]]
+    if not choices:
+        raise ValueError("No ACTIVE catalog possibilities for requested difficulty")
+    if not 1 <= count <= 20:
+        raise ValueError("Question count must be 1-20")
+    # Prefer distinct reasoning paths before reusing a target for larger requests.
+    return [choices[i % len(choices)] for i in range(count)]
+
+
+def check_target_identity(question, target):
+    """Verify claimed IDs match a real existing catalog path, not hallucinated IDs."""
+    expected = {
+        "catalog_concept_id": target["concept_id"],
+        "catalog_qp_id": target["qp_id"],
+        "catalog_possibility_id": target["possibility_id"],
+    }
+    if len(target["archetype_ids"]) != 1:
+        raise ValueError("Ambiguous archetype for target; cannot assign provenance")
+    expected["catalog_archetype_id"] = target["archetype_ids"][0]
+    return all(question.get(key) == value for key, value in expected.items())
+
+
+def verify_target_semantics(client, question, target, model="gpt-5"):
+    """Independent AI relevance check. A claimed catalog ID is not sufficient."""
+    payload = {
+        "catalog": {"concept":target["concept"],"qp":target["qp"],
+                    "archetype":target["archetypes"],"givens":target["givens"],
+                    "unknown":target["unknown"],"reasoning_steps":target["reasoning_steps"]},
+        "question": {"text":question["question_text"],
+                     "explanation":question["explanation"],
+                     "question_pattern":question["question_pattern"]},
+    }
+    prompt = ("Independently decide whether the actual question and its solution "
+              "use the SAME core givens-to-unknown reasoning pathway as the supplied "
+              "catalog possibility. Different surface numbers, functions, or context "
+              "are permitted; a different inference pathway is NOT. Reject when "
+              "uncertain or when only the broad subject matches. "
+              "Return ONLY JSON with verdict ('pass' or 'fail') and reason (string). "
+              "Input: " + json.dumps(payload, ensure_ascii=False))
+    response = client.responses.create(model=model, input=prompt)
+    raw=response.output_text.strip()
+    if raw.startswith("```"):
+        raw=re.sub(r"^\\x60{3}(?:json)?\\s*|\\s*\\x60{3}$","",raw)
+    result=json.loads(raw)
+    if not isinstance(result,dict) or result.get("verdict") not in ("pass","fail") or not isinstance(result.get("reason"),str):
+        raise ValueError("Invalid independent catalog relevance review")
+    if result["verdict"] != "pass":
+        raise ValueError("Catalog relevance rejected: " + result["reason"][:200])
+    return result
