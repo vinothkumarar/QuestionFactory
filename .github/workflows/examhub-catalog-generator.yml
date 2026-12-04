@@ -78,6 +78,7 @@ jobs:
           name: catalog-generator-run-report
           path: |
             catalog_generator_run_report.json
+            cire_reconciliation_report.json
             question_dup_recovery.jsonl
           if-no-files-found: warn
           retention-days: 30
