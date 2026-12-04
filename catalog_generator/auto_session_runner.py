@@ -103,6 +103,11 @@ def process(session_id, *, launch_timeout_sec=540):
     if not re.fullmatch(r"[A-Z0-9_]{3,60}", code):
         raise RuntimeError("Invalid Master subtopic")
     review = load_active_catalog(code)["catalog"]
+    # Reconcile legacy questions before spending credits on new generation.
+    from catalog_generator.reconcile_existing_questions import reconcile
+    from catalog_generator.catalog_selection import assert_legacy_reconciled
+    reconcile(code, maximum=100)
+    assert_legacy_reconciled(code, url=os.environ["SUPABASE_URL"], key=os.environ["SUPABASE_SERVICE_ROLE_KEY"])
     paths = eligible_paths(review, difficulties)
     if not paths:
         raise RuntimeError("No eligible catalog possibilities")
@@ -169,9 +174,14 @@ def process(session_id, *, launch_timeout_sec=540):
         newly_saved = max(0, after.get(possibility_id, 0) - coverage.get(possibility_id, 0))
         newly_saved = min(1, newly_saved)
         attempted.add(possibility_id)
+        from catalog_generator.catalog_selection import load_possibility_progress
+        current_progress=load_possibility_progress(code,url=os.environ["SUPABASE_URL"],key=os.environ["SUPABASE_SERVICE_ROLE_KEY"])
+        item=current_progress.get(possibility_id,{})
         history.append({"batch": batch_index, "difficulty": level,
                         "possibility_id": possibility_id,
                         "saved": newly_saved,
+                        "rejected_count":item.get("rejected_count",0),
+                        "coverage_status":item.get("coverage_status","uncovered"),
                         "exit_code": completed.returncode})
         history = history[-100:]
         fresh = session_row(session_id)
