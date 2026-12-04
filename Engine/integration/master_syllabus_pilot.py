@@ -95,6 +95,34 @@ def main():
     catalog_path=Path("Engine/catalog/cire/master")/(code+".json")
     if catalog_path.exists():
         print(json.dumps({"qp_discovery_coverage":qp_coverage(catalog_path)},ensure_ascii=False),flush=True)
+    # Zero-Loss holding queue for generated candidates rejected by quality checks.
+    rejected_hold={"saved":0,"failed":0,"skipped_dry_run":0}
+    run_id=(os.environ.get("GITHUB_RUN_ID") or "local_"+uuid.uuid4().hex)+"_attempt_"+os.environ.get("GITHUB_RUN_ATTEMPT","1")
+    dry_run=os.environ.get("DRY_RUN","false").lower() in ("1","true","yes")
+    def retain_rejected(candidate,kind,reason,attempt,index):
+        raw=candidate if isinstance(candidate,dict) else {"raw_candidate":candidate}
+        sanitized={k:v for k,v in raw.items() if not str(k).startswith("_")}
+        target=raw.get("_catalog_target") if isinstance(raw.get("_catalog_target"),dict) else {}
+        row={"subtopic_id":st["id"],"subtopic_code":code,"difficulty":level,
+             "candidate":sanitized,"rejection_type":kind,"rejection_reason":str(reason)[:3000] or kind,
+             "source_run_id":run_id,"candidate_key":f"{attempt}:{index}",
+             "attempt":attempt,"candidate_index":index,
+             "catalog_concept_id":raw.get("catalog_concept_id") or target.get("concept_id"),
+             "catalog_qp_id":raw.get("catalog_qp_id") or target.get("qp_id"),
+             "catalog_archetype_id":raw.get("catalog_archetype_id") or (target.get("archetype_ids") or [None])[0],
+             "catalog_possibility_id":raw.get("catalog_possibility_id") or target.get("possibility_id")}
+        if dry_run:
+            rejected_hold["skipped_dry_run"]+=1
+            return
+        try:
+            api("question_dup","POST",row)
+            rejected_hold["saved"]+=1
+        except Exception as exc:
+            rejected_hold["failed"]+=1
+            # Recovery artifact: no AI regeneration required to restore this rejected candidate.
+            with Path("question_dup_recovery.jsonl").open("a",encoding="utf-8") as out:
+                out.write(json.dumps({"row":row,"save_error":str(exc)[:500]},ensure_ascii=False,default=str)+chr(10))
+            print(json.dumps({"question_dup_save_failed":str(exc)[:200],"candidate_key":row["candidate_key"]}),flush=True)
     client=OpenAI(api_key=os.environ["OPENAI_API_KEY"])
     prompt=f"""Generate exactly {count} original {level} ({level_guidance[level]}) multiple-choice questions for the verified Master Syllabus:
 Subject: {subj['subject_name']}
@@ -156,6 +184,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
     accepted_questions=[]
+    accepted_candidate_history=[]
     metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"catalog_rejected":0,"validator_rejected":0,"attempts":0}
     feedback=""
     for attempt in range(1,max_attempts+1):
@@ -193,17 +222,20 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         metrics["generated_candidates"]+=len(candidates)
         structurally_valid=[]
         for candidate_index,q in enumerate(candidates):
-            if any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
+            if not isinstance(q,dict) or any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
+                retain_rejected(q,"format_invalid","Missing or invalid mandatory question field",attempt,candidate_index)
                 continue
             options=[q["option_"+x] for x in "abcd"]
             key=q["correct_option"].strip().upper()
             if (len({x.strip().casefold() for x in options})!=4 or key not in "ABCD"
                 or q["answer"].strip()!=q["option_"+key.lower()].strip()):
+                retain_rejected(q,"format_invalid","Options repeated, correct option invalid, or answer mismatch",attempt,candidate_index)
                 continue
             if catalog_guided:
                 slot,target=pending_targets[candidate_index]
                 if not check_target_identity(q,target):
                     metrics["catalog_rejected"]+=1
+                    retain_rejected(q,"catalog_mismatch","Question did not match its assigned CIRE target identity",attempt,candidate_index)
                     continue
                 q["_catalog_slot"]=slot
                 q["_catalog_target"]=target
@@ -218,6 +250,9 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             decision=find_reasoning_duplicates(client,structurally_valid,comparison_bank,
                             model=os.environ.get("REVIEW_MODEL","gpt-5"))
             rejected=set(decision["rejected_indices"])
+            for rejected_index in rejected:
+                candidate=structurally_valid[rejected_index]
+                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+"; ".join(decision.get("reasons",[]))[:2400],attempt,candidates.index(candidate))
             metrics["duplicates_rejected"]+=len(rejected)
             feedback="\nAvoid these rejected reasoning patterns: "+json.dumps(decision["reasons"],ensure_ascii=False)
             for i,q in enumerate(structurally_valid):
@@ -229,6 +264,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                         st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
+                    retain_rejected(q,"answer_invalid",str(exc),attempt,candidates.index(q))
                     print(json.dumps({"answer_rejected":i,"reason":str(exc)[:250]}),flush=True)
                     continue
                 if catalog_guided:
@@ -238,9 +274,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                             model=os.environ.get("REVIEW_MODEL","gpt-5"))
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
+                        retain_rejected(q,"less_relevant",str(exc),attempt,candidates.index(q))
                         print(json.dumps({"catalog_rejected":i,"reason":str(exc)[:250]}),flush=True)
                         continue
                 accepted_questions.append(q)
+                accepted_candidate_history.append((attempt,candidates.index(q),q))
             if catalog_guided:
                 accepted_slots={q["_catalog_slot"] for q in accepted_questions}
                 pending_targets=[(slot,t) for slot,t in pending_targets if slot not in accepted_slots]
@@ -255,6 +293,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "catalog_possibilities_available":len(guidance["possibilities"]),
                 "catalog_id_mapping_status":"none_accepted","questions":[],"result":"no_unique_questions"
             },ensure_ascii=False,indent=2),encoding="utf-8")
+        print(json.dumps({"question_dup_hold":rejected_hold}),flush=True)
         print(json.dumps({"result":"no_unique_questions","metrics":metrics,"count":0,"requested":count,
                           "pending":count,"master_subtopic":code}),flush=True)
         return
@@ -268,6 +307,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         a,b=normalized_text(a),normalized_text(b)
         return bool(a and b and (a==b or SequenceMatcher(None,a,b,autojunk=False).ratio()>=0.995))
     validators=(OptionValidator(),SemanticValidator(),DifficultyValidator(),ArchetypeValidator())
+    accepted_original_index={id(q):(iteration,idx) for iteration,idx,q in accepted_candidate_history}
     for i,q in enumerate(accepted_questions,1):
         required=("question_text","option_a","option_b","option_c","option_d","correct_option","answer","explanation","concept_tested","question_pattern","question_archetype")
         if any(not isinstance(q.get(f),str) or not q[f].strip() for f in required):
@@ -306,6 +346,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 print(f"QUALITY WARNING question={i} validator={validator.__class__.__name__}: {report.warnings}",flush=True)
         if not valid:
             metrics["validator_rejected"]+=1
+            saved_attempt,saved_index=accepted_original_index.get(id(q),(0,i))
+            retain_rejected(q,"validator_failed","Final quality validator rejected the candidate",saved_attempt,saved_index)
             continue
         if catalog_guided:
             catalog_provenance[model.question_code]={
@@ -323,6 +365,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "difficulty":level_to_db[level],"set_no":1,"question_type":"Single Correct","source_type":"AI",
             "status":"draft","is_verified":False})
 
+    print(json.dumps({"question_dup_hold":rejected_hold}),flush=True)
     print(json.dumps({"unique_validated":len(records),"requested":count,
                       "pending":count-len(records),"master_subtopic":code}),flush=True)
     # Catalog-guided run artifact for auditable validation. The report is a
