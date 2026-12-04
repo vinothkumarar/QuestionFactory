@@ -104,7 +104,7 @@ def reconcile(code, maximum=25):
         result=client.responses.create(model=os.environ.get("REVIEW_MODEL","gpt-5"),
             input=prompt+"\n"+json.dumps(payload,ensure_ascii=False)+"\nReturn JSON only.")
         raw=result.output_text.strip()
-        if raw.startswith("```"):raw=re.sub(r"^```(?:json)?\\s*|\\s*```$","",raw)
+        if raw.startswith("```"):raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
         data=json.loads(raw)
         status=data.get("status")
         pid=data.get("possibility_id")
