@@ -137,6 +137,8 @@ def reconcile(code, maximum=25):
         "processed":sum(stats.values()),"matched":stats["matched"],
         "unmatched":stats["unmatched"],"uncertain":stats["uncertain"],
         "remaining_to_reconcile":remaining,"catalog_synced_at":stamp}
+    from pathlib import Path
+    Path("cire_reconciliation_report.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"reconciliation_summary":summary}),flush=True)
     return summary
 
