@@ -221,6 +221,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                   "correct_option","answer","explanation","concept_tested","concept_definition","question_pattern","question_archetype","possibility_givens","possibility_unknown","possibility_reasoning_steps")
         metrics["generated_candidates"]+=len(candidates)
         structurally_valid=[]
+        candidate_locations={id(q):index for index,q in enumerate(candidates) if isinstance(q,dict)}
         for candidate_index,q in enumerate(candidates):
             if not isinstance(q,dict) or any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
                 retain_rejected(q,"format_invalid","Missing or invalid mandatory question field",attempt,candidate_index)
@@ -252,7 +253,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             rejected=set(decision["rejected_indices"])
             for rejected_index in rejected:
                 candidate=structurally_valid[rejected_index]
-                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+"; ".join(decision.get("reasons",[]))[:2400],attempt,candidates.index(candidate))
+                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+"; ".join(decision.get("reasons",[]))[:2400],attempt,candidate_locations[id(candidate)])
             metrics["duplicates_rejected"]+=len(rejected)
             feedback="\nAvoid these rejected reasoning patterns: "+json.dumps(decision["reasons"],ensure_ascii=False)
             for i,q in enumerate(structurally_valid):
@@ -264,7 +265,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                         st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
-                    retain_rejected(q,"answer_invalid",str(exc),attempt,candidates.index(q))
+                    retain_rejected(q,"answer_invalid",str(exc),attempt,candidate_locations[id(q)])
                     print(json.dumps({"answer_rejected":i,"reason":str(exc)[:250]}),flush=True)
                     continue
                 if catalog_guided:
@@ -274,11 +275,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                             model=os.environ.get("REVIEW_MODEL","gpt-5"))
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
-                        retain_rejected(q,"less_relevant",str(exc),attempt,candidates.index(q))
+                        retain_rejected(q,"less_relevant",str(exc),attempt,candidate_locations[id(q)])
                         print(json.dumps({"catalog_rejected":i,"reason":str(exc)[:250]}),flush=True)
                         continue
                 accepted_questions.append(q)
-                accepted_candidate_history.append((attempt,candidates.index(q),q))
+                accepted_candidate_history.append((attempt,candidate_locations[id(q)],q))
             if catalog_guided:
                 accepted_slots={q["_catalog_slot"] for q in accepted_questions}
                 pending_targets=[(slot,t) for slot,t in pending_targets if slot not in accepted_slots]
