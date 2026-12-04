@@ -264,7 +264,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             rejected=set(decision["rejected_indices"])
             for rejected_index in rejected:
                 candidate=structurally_valid[rejected_index]
-                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+"; ".join(decision.get("reasons",[]))[:2400],attempt,candidate_locations[id(candidate)])
+                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+decision.get("reason_by_index",{}).get(str(rejected_index),"Reasoning-equivalent to an existing or batch question"),attempt,candidate_locations[id(candidate)])
             metrics["duplicates_rejected"]+=len(rejected)
             feedback="\nAvoid these rejected reasoning patterns: "+json.dumps(decision["reasons"],ensure_ascii=False)
             for i,q in enumerate(structurally_valid):
