@@ -70,6 +70,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: catalog-generator-run-report
-          path: catalog_generator_run_report.json
+          path: |
+            catalog_generator_run_report.json
+            question_dup_recovery.jsonl
           if-no-files-found: warn
           retention-days: 30
