@@ -21,6 +21,7 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
     old = [{"id": "existing_" + str(i), "question": q["question_text"]} for i,q in enumerate(existing)]
     rejected = set()
     reasons = []
+    reason_by_index = {}
     seen = {}
     for row in old + new:
         key = question_skeleton(row["question"])
@@ -28,7 +29,9 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
             raise RuntimeError("Empty normalized question")
         if key in seen and row["id"].startswith("new_"):
             rejected.add(int(row["id"].split("_")[1]))
-            reasons.append("Identical normalized structure: " + row["id"] + " vs " + seen[key])
+            reason="Identical normalized structure: " + row["id"] + " vs " + seen[key]
+            reasons.append(reason)
+            reason_by_index.setdefault(int(row["id"].split("_")[1]),reason)
         else:
             seen.setdefault(key, row["id"])
     instructions = (
@@ -68,13 +71,16 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
         if y.startswith("existing_"):
             rejected.add(int(x.split("_")[1]))
             reasons.append(reason)
+            reason_by_index.setdefault(int(x.split("_")[1]),reason)
     for x,y,reason in pairs:
         if y.startswith("new_"):
             ix,iy = int(x.split("_")[1]),int(y.split("_")[1])
             if ix not in rejected and iy not in rejected:
                 rejected.add(max(ix,iy))
                 reasons.append(reason)
+                reason_by_index.setdefault(max(ix,iy),reason)
     return {"rejected_indices":sorted(rejected),"reasons":reasons[:30],
+            "reason_by_index":{str(i):reason_by_index.get(i,"Reasoning-equivalent question") for i in sorted(rejected)},
             "reviewed":len(new),"existing_count":len(old),"chunks_reviewed":len(chunks)}
 
 
