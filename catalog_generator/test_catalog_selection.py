@@ -57,7 +57,7 @@ class CatalogSelectionTests(unittest.TestCase):
             {"concept_id":"C3","qp_id":"QP3","archetype_ids":["A3","A4"],
              "possibility_id":"P3","difficulty":"S1"}]}
         targets=select_targets(guidance,2)
-        self.assertEqual([t["possibility_id"] for t in targets],["P1","P1"])
+        self.assertEqual([t["possibility_id"] for t in targets],["P1"])
         self.assertTrue(check_target_identity({
             "catalog_concept_id":"C1","catalog_qp_id":"QP1",
             "catalog_archetype_id":"A1","catalog_possibility_id":"P1"
@@ -76,7 +76,7 @@ class CatalogSelectionTests(unittest.TestCase):
             {"concept_id":"C3","qp_id":"QP3","archetype_ids":["A3"],
              "possibility_id":"P3","difficulty":"S1"}]}
         targets=select_targets(guidance,3,{"P1":2})
-        self.assertEqual([t["possibility_id"] for t in targets],["P2","P3","P2"])
+        self.assertEqual([t["possibility_id"] for t in targets],["P2","P3"])
 
     def test_full_coverage_not_saturation(self):
         guidance={"difficulty":"S1","possibilities":[
@@ -86,7 +86,8 @@ class CatalogSelectionTests(unittest.TestCase):
             "unexplored_reasoning":[]}
         assessment=assess_saturation(guidance,{"P1":1})
         self.assertEqual(assessment["status"],"coverage_complete_review_required")
-        self.assertEqual(select_targets(guidance,1,{"P1":1})[0]["possibility_id"],"P1")
+        with self.assertRaisesRegex(ValueError,"No uncovered"):
+            select_targets(guidance,1,{"P1":1})
 
     def test_unverified_catalog_cannot_claim_saturated(self):
         guidance={"difficulty":"S1","possibilities":[
