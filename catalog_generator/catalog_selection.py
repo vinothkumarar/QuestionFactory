@@ -63,34 +63,65 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
 def prompt_suffix(guidance):
     return "\nSAVED CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
 
-def load_saved_catalog_coverage(subtopic_code, *, url=None, key=None):
-    """Return saved question counts per possibility; read-only, fail closed."""
+def _rest_rows(table, subtopic_code, *, url=None, key=None, fields="*"):
     url=(url or os.environ.get("SUPABASE_URL","")).rstrip("/")
     key=key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")
     if not url.startswith("https://") or not key:
         raise RuntimeError("Saved catalog coverage cannot be checked")
-    counts=Counter()
     for page in range(100):
-        query=urllib.parse.urlencode({
-            "select":"possibility_id",
-            "subtopic_code":"eq."+str(subtopic_code),
-            "limit":"1000",
-            "offset":str(page*1000),
-        })
-        request=urllib.request.Request(
-            url+"/rest/v1/question_catalog_provenance?"+query,
-            headers={"apikey":key,"Authorization":"Bearer "+key},
-        )
+        query=urllib.parse.urlencode({"select":fields,"subtopic_code":"eq."+str(subtopic_code),
+                                    "limit":"1000","offset":str(page*1000)})
+        request=urllib.request.Request(url+"/rest/v1/"+table+"?"+query,
+                       headers={"apikey":key,"Authorization":"Bearer "+key})
         with urllib.request.urlopen(request,timeout=30) as response:
             rows=json.load(response)
         if not isinstance(rows,list):
-            raise RuntimeError("Invalid catalog coverage response")
-        for row in rows:
-            if row.get("possibility_id"):
-                counts[row["possibility_id"]]+=1
+            raise RuntimeError("Invalid CIRE coverage response")
+        yield from rows
         if len(rows)<1000:
-            return counts
-    raise RuntimeError("Catalog coverage exceeds 100000 saved question mappings")
+            return
+    raise RuntimeError("Catalog coverage exceeds 100000 records")
+
+
+def load_possibility_progress(subtopic_code, *, url=None, key=None):
+    """Read authoritative per-possibility coverage and rejection status."""
+    return {row["possibility_id"]:row for row in _rest_rows(
+        "question_cire_possibility_progress",subtopic_code,url=url,key=key,
+        fields="possibility_id,difficulty,saved_count,legacy_match_count,rejected_count,pending_review_count,coverage_status")}
+
+
+def assert_legacy_reconciled(subtopic_code, *, url=None, key=None):
+    """Fail closed if legacy questions have not yet received reasoning checks."""
+    url=(url or os.environ.get("SUPABASE_URL","")).rstrip("/")
+    key=key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")
+    q=urllib.parse.urlencode({"select":"id","code":"eq."+str(subtopic_code),"limit":"1"})
+    req=urllib.request.Request(url+"/rest/v1/subtopics?"+q,headers={"apikey":key,"Authorization":"Bearer "+key})
+    with urllib.request.urlopen(req,timeout=30) as resp:
+        st=json.load(resp)
+    if len(st)!=1: raise RuntimeError("Master subtopic missing")
+    qids=set()
+    for page in range(100):
+        q=urllib.parse.urlencode({"select":"id","subtopic_id":"eq."+st[0]["id"],"limit":1000,"offset":page*1000})
+        req=urllib.request.Request(url+"/rest/v1/questions?"+q,headers={"apikey":key,"Authorization":"Bearer "+key})
+        with urllib.request.urlopen(req,timeout=30) as resp: rows=json.load(resp)
+        qids.update(r["id"] for r in rows)
+        if len(rows)<1000:break
+    mapped={r["question_id"] for r in _rest_rows("question_catalog_provenance",subtopic_code,url=url,key=key,fields="question_id")}
+    catalog={r["synced_at"] for r in _rest_rows("question_cire_catalog",subtopic_code,url=url,key=key,fields="synced_at")}
+    if len(catalog)!=1:raise RuntimeError("Saved CIRE catalog not found")
+    reconciled={r["question_id"] for r in _rest_rows("question_cire_reconciliation",subtopic_code,url=url,key=key,fields="question_id,catalog_synced_at")
+                if r.get("catalog_synced_at") in catalog}
+    missing=qids-mapped-reconciled
+    if missing:
+        raise RuntimeError(f"{len(missing)} existing questions require CIRE reasoning reconciliation before further generation")
+
+
+def load_saved_catalog_coverage(subtopic_code, *, url=None, key=None):
+    """Coverage includes previously saved CIRE provenance and reviewed legacy matches."""
+    progress=load_possibility_progress(subtopic_code,url=url,key=key)
+    return Counter({pid:int(row.get("saved_count",0))+int(row.get("legacy_match_count",0))
+                    for pid,row in progress.items()})
+
 
 
 def assess_saturation(guidance, saved_counts):
@@ -130,15 +161,12 @@ def select_targets(guidance, count, saved_counts=None):
     counts=Counter(saved_counts or {})
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
-    selected=[]
-    for _ in range(count):
-        choice=min(enumerate(choices),key=lambda item:
-            (counts.get(item[1]["possibility_id"],0),
-             item[0]))[1]
-        selected.append(choice)
-        counts[choice["possibility_id"]]+=1
+    # One unique question per possibility. Never cycle back to a covered path.
+    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0]
+    if not uncovered:
+        raise ValueError("No uncovered CIRE possibilities; run coverage expansion instead")
+    selected=uncovered[:count]
     return selected
-
 
 def check_target_identity(question, target):
     """Verify claimed IDs match a real existing catalog path, not hallucinated IDs."""
