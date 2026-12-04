@@ -55,6 +55,8 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
       - name: Install existing OpenAI SDK
         run: python -m pip install 'openai>=1,<3'
+      - name: Verify Question Factory Python syntax (no API credits)
+        run: python -m py_compile Engine/integration/master_syllabus_pilot.py
       - name: Offline catalog provenance tests (no API credits)
         run: python -m unittest catalog_generator.test_catalog_selection
       - name: Enforce bounded live draft limits
