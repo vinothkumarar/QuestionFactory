@@ -152,8 +152,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         from catalog_generator.catalog_selection import (
             build_catalog_guidance, select_targets, check_target_identity,
             verify_target_semantics, load_saved_catalog_coverage, assess_saturation,
+            assert_legacy_reconciled,
         )
         guidance=build_catalog_guidance(code,level)
+        # Do not generate while any existing question lacks a current reasoning match assessment.
+        assert_legacy_reconciled(code,url=base,key=key)
         saved_counts=load_saved_catalog_coverage(code,url=base,key=key)
         saturation=assess_saturation(guidance,saved_counts)
         print(json.dumps({"catalog_coverage":saturation,
@@ -166,9 +169,17 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                       and p.get("difficulty")==level and len(p.get("archetype_ids",[]))==1]
             if len(possible)!=1:
                 raise ValueError("Requested catalog possibility is not valid at selected difficulty")
+            if saved_counts.get(requested_possibility,0):
+                raise ValueError('Requested CIRE possibility is already covered by an existing question')
             targets=possible
         else:
             targets=select_targets(guidance,count,saved_counts)
+        # One distinct target per generated question; never pad a request with repeats.
+        if len(targets)<count:
+            print(json.dumps({'coverage_target_adjustment':{'requested':count,'uncovered_selected':len(targets)}}),flush=True)
+            original=count
+            count=len(targets)
+            prompt=prompt.replace('Generate exactly '+str(original),'Generate exactly '+str(count))
         pending_targets=list(enumerate(targets))
         prompt += ("\\nCatalog-guided mode: each generated question MUST follow the "
                    "corresponding numbered catalog target exactly. Return the four "
