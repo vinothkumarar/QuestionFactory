@@ -98,6 +98,13 @@ def main():
     # Zero-Loss holding queue for generated candidates rejected by quality checks.
     rejected_hold={"saved":0,"failed":0,"skipped_dry_run":0}
     run_id=(os.environ.get("GITHUB_RUN_ID") or "local_"+uuid.uuid4().hex)+"_attempt_"+os.environ.get("GITHUB_RUN_ATTEMPT","1")
+    # Each bounded AUTO batch is a new process in the same GitHub run.
+    # Namespacing its rejected candidates prevents unique-key collisions.
+    batch_id=os.environ.get("CATALOG_BATCH_ID","").strip()
+    if batch_id:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}",batch_id):
+            raise ValueError("Invalid catalog batch identifier")
+        run_id += "_batch_"+batch_id
     dry_run=os.environ.get("DRY_RUN","false").lower() in ("1","true","yes")
     def retain_rejected(candidate,kind,reason,attempt,index):
         raw=candidate if isinstance(candidate,dict) else {"raw_candidate":candidate}
