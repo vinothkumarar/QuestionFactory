@@ -159,6 +159,10 @@ def select_targets(guidance, count, saved_counts=None):
     if not choices:
         raise ValueError("No eligible saved catalog possibilities for requested difficulty")
     counts=Counter(saved_counts or {})
+    # Skip reasoning paths already flagged for academic review in automatic runs.
+    if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
+        progress=load_possibility_progress(guidance["subtopic_code"])
+        choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
     # One unique question per possibility. Never cycle back to a covered path.
