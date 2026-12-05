@@ -13,21 +13,26 @@ from pathlib import Path
 from catalog_generator.catalog_selection import (
     build_catalog_guidance,
     load_saved_catalog_coverage,
+    load_possibility_progress,
 )
 
 LEVELS = ("S1", "S2", "S3", "S4")
 REPORT_DIR = Path("catalog_generator_auto_reports")
 
 
-def remaining_by_level(guidance, covered):
+def remaining_by_level(guidance, covered, progress=None):
     grouped = {level: [] for level in LEVELS}
+    progress = progress or {}
+    # A review_required path already produced repeated failures. Preserve it
+    # for targeted academic review, rather than spending more credits blindly.
     for possibility in guidance["possibilities"]:
         level = possibility.get("difficulty")
         ids = possibility.get("archetype_ids") or []
         if (level in grouped and len(ids) == 1 and ids[0]
                 and possibility.get("concept_id") and possibility.get("qp_id")
                 and possibility.get("possibility_id")
-                and not covered.get(possibility["possibility_id"], 0)):
+                and not covered.get(possibility["possibility_id"], 0)
+                and progress.get(possibility["possibility_id"], {}).get("coverage_status") != "review_required"):
             grouped[level].append(possibility["possibility_id"])
     return grouped
 
@@ -41,12 +46,16 @@ def main():
     REPORT_DIR.mkdir(exist_ok=True)
     saved_total = 0
     batches = []
+    skipped_review = set()
     # Coverage is queried again after every batch, so previously saved paths
     # cannot accidentally be reused in later batches.
     for level in LEVELS:
         while saved_total < limit:
             before = load_saved_catalog_coverage(code)
-            remaining = remaining_by_level(guidance, before)[level]
+            progress = load_possibility_progress(code)
+            skipped_review.update(pid for pid, row in progress.items()
+                                  if row.get("coverage_status") == "review_required")
+            remaining = remaining_by_level(guidance, before, progress)[level]
             if not remaining:
                 break
             batch_size = min(5, limit - saved_total, len(remaining))
@@ -54,7 +63,9 @@ def main():
                    "QUESTION_DIFFICULTY": level,
                    "QUESTION_COUNT": str(batch_size),
                    "CATALOG_GUIDED": "true",
-                   "CATALOG_LIVE_ENABLED": "true"}
+                   "CATALOG_LIVE_ENABLED": "true",
+                   "CATALOG_BATCH_ID": str(len(batches)+1),
+                   "CATALOG_AUTO_SKIP_REVIEW": "true"}
             print(json.dumps({"auto_batch_start": {
                 "subtopic": code, "difficulty": level,
                 "requested": batch_size, "remaining_level_paths": len(remaining)}}), flush=True)
@@ -81,9 +92,13 @@ def main():
                 # No blind retries consuming more credits for this level.
                 break
     after = load_saved_catalog_coverage(code)
-    remaining = remaining_by_level(guidance, after)
+    final_progress = load_possibility_progress(code)
+    skipped_review.update(pid for pid,row in final_progress.items()
+                          if row.get("coverage_status") == "review_required")
+    remaining = remaining_by_level(guidance, after, final_progress)
     summary = {"subtopic_code": code, "requested_max": limit,
                "newly_covered": saved_total, "batches": batches,
+               "review_required_skipped": len(skipped_review),
                "uncovered_by_difficulty": {k: len(v) for k,v in remaining.items()},
                "note": "Coverage complete is not evidence of saturation."}
     (REPORT_DIR / "auto_summary.json").write_text(
