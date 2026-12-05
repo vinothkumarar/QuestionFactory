@@ -1,0 +1,95 @@
+"""Run catalog-guided generation across existing CIRE difficulty labels.
+
+This orchestrates the existing validated pipeline in bounded <=5-question batches,
+rather than changing its academic validators or provenance persistence.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from catalog_generator.catalog_selection import (
+    build_catalog_guidance,
+    load_saved_catalog_coverage,
+)
+
+LEVELS = ("S1", "S2", "S3", "S4")
+REPORT_DIR = Path("catalog_generator_auto_reports")
+
+
+def remaining_by_level(guidance, covered):
+    grouped = {level: [] for level in LEVELS}
+    for possibility in guidance["possibilities"]:
+        level = possibility.get("difficulty")
+        ids = possibility.get("archetype_ids") or []
+        if (level in grouped and len(ids) == 1 and ids[0]
+                and possibility.get("concept_id") and possibility.get("qp_id")
+                and possibility.get("possibility_id")
+                and not covered.get(possibility["possibility_id"], 0)):
+            grouped[level].append(possibility["possibility_id"])
+    return grouped
+
+
+def main():
+    code = os.environ["MASTER_SUBTOPIC_CODE"].strip().upper()
+    limit = int(os.environ.get("QUESTION_COUNT", "5"))
+    if not 1 <= limit <= 20:
+        raise ValueError("Automatic catalog generation target must be 1-20")
+    guidance = build_catalog_guidance(code, "S1")
+    REPORT_DIR.mkdir(exist_ok=True)
+    saved_total = 0
+    batches = []
+    # Coverage is queried again after every batch, so previously saved paths
+    # cannot accidentally be reused in later batches.
+    for level in LEVELS:
+        while saved_total < limit:
+            before = load_saved_catalog_coverage(code)
+            remaining = remaining_by_level(guidance, before)[level]
+            if not remaining:
+                break
+            batch_size = min(5, limit - saved_total, len(remaining))
+            env = {**os.environ,
+                   "QUESTION_DIFFICULTY": level,
+                   "QUESTION_COUNT": str(batch_size),
+                   "CATALOG_GUIDED": "true",
+                   "CATALOG_LIVE_ENABLED": "true"}
+            print(json.dumps({"auto_batch_start": {
+                "subtopic": code, "difficulty": level,
+                "requested": batch_size, "remaining_level_paths": len(remaining)}}), flush=True)
+            result = subprocess.run(
+                [sys.executable, "-m", "Engine.integration.master_syllabus_pilot"],
+                env=env, check=False)
+            report = Path("catalog_generator_run_report.json")
+            if report.is_file():
+                shutil.copy2(report, REPORT_DIR / f"{level}_{len(batches)+1}.json")
+                report.unlink()
+            after = load_saved_catalog_coverage(code)
+            newly_covered = sum(
+                1 for path in remaining
+                if not before.get(path, 0) and after.get(path, 0))
+            # Each successful atomic save must increase the covered count of
+            # a distinct target. Keep failed paths available for later retry.
+            saved_total += newly_covered
+            item = {"difficulty": level, "requested": batch_size,
+                    "newly_covered": newly_covered,
+                    "exit_code": result.returncode}
+            batches.append(item)
+            print(json.dumps({"auto_batch_result": item}), flush=True)
+            if result.returncode != 0 or newly_covered == 0:
+                # No blind retries consuming more credits for this level.
+                break
+    after = load_saved_catalog_coverage(code)
+    remaining = remaining_by_level(guidance, after)
+    summary = {"subtopic_code": code, "requested_max": limit,
+               "newly_covered": saved_total, "batches": batches,
+               "uncovered_by_difficulty": {k: len(v) for k,v in remaining.items()},
+               "note": "Coverage complete is not evidence of saturation."}
+    (REPORT_DIR / "auto_summary.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps({"auto_generation_summary": summary}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
