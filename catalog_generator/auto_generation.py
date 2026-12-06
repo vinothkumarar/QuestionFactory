@@ -47,6 +47,7 @@ def main():
     saved_total = 0
     batches = []
     skipped_review = set()
+    failed_this_run = set()
     # Coverage is queried again after every batch, so previously saved paths
     # cannot accidentally be reused in later batches.
     for level in LEVELS:
@@ -55,7 +56,8 @@ def main():
             progress = load_possibility_progress(code)
             skipped_review.update(pid for pid, row in progress.items()
                                   if row.get("coverage_status") == "review_required")
-            remaining = remaining_by_level(guidance, before, progress)[level]
+            remaining = [pid for pid in remaining_by_level(guidance, before, progress)[level]
+                         if pid not in failed_this_run]
             if not remaining:
                 break
             batch_size = min(5, limit - saved_total, len(remaining))
@@ -65,7 +67,8 @@ def main():
                    "CATALOG_GUIDED": "true",
                    "CATALOG_LIVE_ENABLED": "true",
                    "CATALOG_BATCH_ID": str(len(batches)+1),
-                   "CATALOG_AUTO_SKIP_REVIEW": "true"}
+                   "CATALOG_AUTO_SKIP_REVIEW": "true",
+                   "CATALOG_AUTO_EXCLUDE_IDS": json.dumps(sorted(failed_this_run))}
             print(json.dumps({"auto_batch_start": {
                 "subtopic": code, "difficulty": level,
                 "requested": batch_size, "remaining_level_paths": len(remaining)}}), flush=True)
@@ -83,6 +86,10 @@ def main():
             # Each successful atomic save must increase the covered count of
             # a distinct target. Keep failed paths available for later retry.
             saved_total += newly_covered
+            # Do not re-attempt any failed target within this same run.
+            # Already-saved targets are excluded naturally by fresh DB coverage.
+            failed_this_run.update(pid for pid in remaining[:batch_size]
+                                   if not after.get(pid, 0))
             item = {"difficulty": level, "requested": batch_size,
                     "newly_covered": newly_covered,
                     "exit_code": result.returncode}
@@ -99,6 +106,7 @@ def main():
     summary = {"subtopic_code": code, "requested_max": limit,
                "newly_covered": saved_total, "batches": batches,
                "review_required_skipped": len(skipped_review),
+               "failed_targets_deferred_this_run": len(failed_this_run),
                "uncovered_by_difficulty": {k: len(v) for k,v in remaining.items()},
                "note": "Coverage complete is not evidence of saturation."}
     (REPORT_DIR / "auto_summary.json").write_text(
