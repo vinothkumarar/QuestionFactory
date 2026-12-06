@@ -29,7 +29,12 @@ def remaining_by_level(guidance, covered, progress=None):
     used_qps = {level: set() for level in LEVELS}
     for possibility in guidance["possibilities"]:
         level = possibility.get("difficulty")
-        if level in LEVELS and covered.get(possibility.get("possibility_id"), 0):
+        state = progress.get(possibility.get("possibility_id"), {})
+        if level in LEVELS and (
+            covered.get(possibility.get("possibility_id"), 0)
+            or int(state.get("pending_review_count") or 0) > 0
+            or state.get("coverage_status") == "review_required"
+        ):
             used_qps[level].add(possibility.get("qp_id"))
     for possibility in guidance["possibilities"]:
         level = possibility.get("difficulty")
