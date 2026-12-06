@@ -4,6 +4,11 @@ from unittest.mock import patch
 from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity, assess_saturation
 
 class CatalogSelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.progress_patch = patch("catalog_generator.catalog_selection.load_possibility_progress", return_value={})
+        self.progress_patch.start()
+        self.addCleanup(self.progress_patch.stop)
+
     @patch("catalog_generator.catalog_selection.load_active_catalog")
     def test_qp_possibility_is_not_multiplied_by_archetypes(self, load):
         load.return_value = {
@@ -49,7 +54,7 @@ class CatalogSelectionTests(unittest.TestCase):
         self.assertEqual(select_targets(guidance, 1)[0]["possibility_id"], "P1")
 
     def test_target_selection_and_identity(self):
-        guidance={"difficulty":"S1","possibilities":[
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
             {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
              "possibility_id":"P1","difficulty":"S1"},
             {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
@@ -68,7 +73,7 @@ class CatalogSelectionTests(unittest.TestCase):
         },targets[0]))
 
     def test_saved_coverage_prioritizes_uncovered_target(self):
-        guidance={"difficulty":"S1","possibilities":[
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
             {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
              "possibility_id":"P1","difficulty":"S1"},
             {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
@@ -122,7 +127,7 @@ class CatalogSelectionTests(unittest.TestCase):
                          "possibility_id": pid, "difficulty": "S2"}
                         for pid in ("P1", "P2", "P3")]}
         targets = select_targets(guidance, 3)
-        self.assertEqual([v["possibility_id"] for v in targets], ["P2"])
+        self.assertEqual([v["possibility_id"] for v in targets], [])
 
     def test_automatic_runner_skips_review_required(self):
         from catalog_generator.auto_generation import remaining_by_level
@@ -134,7 +139,37 @@ class CatalogSelectionTests(unittest.TestCase):
                     "P2": {"coverage_status": "uncovered"},
                     "P3": {"coverage_status": "covered"}}
         grouped = remaining_by_level(guidance, {"P3": 1}, statuses)
-        self.assertEqual(grouped["S2"], ["P2"])
+        self.assertEqual(grouped["S2"], [])
+
+
+    def test_same_qp_sibling_not_selected_when_covered(self):
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P2","difficulty":"S1"},
+            {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
+             "possibility_id":"P3","difficulty":"S1"}]}
+        selected=select_targets(guidance,3,{"P1":1})
+        self.assertEqual([v["possibility_id"] for v in selected],["P3"])
+
+    def test_only_one_sibling_selected_in_same_batch(self):
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":p,"difficulty":"S1"} for p in ("P1","P2")]}
+        self.assertEqual(len(select_targets(guidance,2)),1)
+
+    def test_pending_review_sibling_blocks_qp(self):
+        from catalog_generator.auto_generation import remaining_by_level
+        guidance={"possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P2","difficulty":"S1"},
+            {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A1"],
+             "possibility_id":"P3","difficulty":"S1"}]}
+        states={"P1":{"pending_review_count":3},"P2":{},"P3":{}}
+        self.assertEqual(remaining_by_level(guidance,{},states)["S1"],["P3"])
 
 if __name__ == "__main__":
     unittest.main()
