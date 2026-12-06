@@ -126,8 +126,8 @@ class CatalogSelectionTests(unittest.TestCase):
                         {"concept_id": "C1", "qp_id": "QP1", "archetype_ids": ["A1"],
                          "possibility_id": pid, "difficulty": "S2"}
                         for pid in ("P1", "P2", "P3")]}
-        targets = select_targets(guidance, 3)
-        self.assertEqual([v["possibility_id"] for v in targets], [])
+        with self.assertRaisesRegex(ValueError, "No uncovered QP"):
+            select_targets(guidance, 3)
 
     def test_automatic_runner_skips_review_required(self):
         from catalog_generator.auto_generation import remaining_by_level
