@@ -72,6 +72,7 @@ def main():
             print(json.dumps({"auto_batch_start": {
                 "subtopic": code, "difficulty": level,
                 "requested": batch_size, "remaining_level_paths": len(remaining)}}), flush=True)
+            print(json.dumps({"progress":"batch_pipeline_started","difficulty":level,"batch_number":len(batches)+1,"saved_so_far":saved_total,"target":limit}),flush=True)
             result = subprocess.run(
                 [sys.executable, "-m", "Engine.integration.master_syllabus_pilot"],
                 env=env, check=False)
