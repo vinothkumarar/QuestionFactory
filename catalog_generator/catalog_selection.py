@@ -163,6 +163,11 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
         choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
+    # Never generate again while an existing candidate for this path
+    # is awaiting academic review. Handle that saved candidate first.
+    if os.environ.get("CATALOG_PREFLIGHT_SKIP_PENDING", "true").lower() in {"true","1","yes"}:
+        progress=load_possibility_progress(guidance["subtopic_code"])
+        choices=[p for p in choices if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)==0]
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
