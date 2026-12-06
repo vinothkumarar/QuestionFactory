@@ -168,11 +168,23 @@ def select_targets(guidance, count, saved_counts=None):
         choices=[p for p in choices if p["possibility_id"] not in excluded]
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
-    # One unique question per possibility. Never cycle back to a covered path.
-    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0]
-    if not uncovered:
-        raise ValueError("No uncovered CIRE possibilities; run coverage expansion instead")
-    selected=uncovered[:count]
+    # COVERAGE MODE: never spend credits on a second possibility from a QP
+    # already represented by a saved question at the chosen difficulty.
+    # Multiple practice variants must use a separate, explicit expansion mode.
+    used_qps={p["qp_id"] for p in choices if counts.get(p["possibility_id"],0)>0}
+    uncovered=[p for p in choices
+               if counts.get(p["possibility_id"],0)==0 and p["qp_id"] not in used_qps]
+    selected=[]
+    selected_qps=set()
+    for p in uncovered:
+        if p["qp_id"] in selected_qps:
+            continue
+        selected.append(p)
+        selected_qps.add(p["qp_id"])
+        if len(selected)>=count:
+            break
+    if not selected:
+        raise ValueError("No uncovered QP reasoning paths at this difficulty; review catalog coverage before generating again")
     return selected
 
 def check_target_identity(question, target):
