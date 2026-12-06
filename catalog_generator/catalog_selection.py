@@ -163,6 +163,9 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
         choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
+    if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
+        excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
+        choices=[p for p in choices if p["possibility_id"] not in excluded]
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
     # One unique question per possibility. Never cycle back to a covered path.
