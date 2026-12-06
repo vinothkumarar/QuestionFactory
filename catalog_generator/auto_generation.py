@@ -23,17 +23,28 @@ REPORT_DIR = Path("catalog_generator_auto_reports")
 def remaining_by_level(guidance, covered, progress=None):
     grouped = {level: [] for level in LEVELS}
     progress = progress or {}
-    # A review_required path already produced repeated failures. Preserve it
-    # for targeted academic review, rather than spending more credits blindly.
+    # Separate QP coverage per difficulty; one new QP per coverage-generation
+    # target, not merely one unused possibility. Never request two siblings
+    # from the same QP in a batch, or retry a pending-review/rejected path.
+    used_qps = {level: set() for level in LEVELS}
+    for possibility in guidance["possibilities"]:
+        level = possibility.get("difficulty")
+        if level in LEVELS and covered.get(possibility.get("possibility_id"), 0):
+            used_qps[level].add(possibility.get("qp_id"))
     for possibility in guidance["possibilities"]:
         level = possibility.get("difficulty")
         ids = possibility.get("archetype_ids") or []
+        pid = possibility.get("possibility_id")
+        qp = possibility.get("qp_id")
+        state = progress.get(pid, {})
         if (level in grouped and len(ids) == 1 and ids[0]
-                and possibility.get("concept_id") and possibility.get("qp_id")
-                and possibility.get("possibility_id")
-                and not covered.get(possibility["possibility_id"], 0)
-                and progress.get(possibility["possibility_id"], {}).get("coverage_status") != "review_required"):
-            grouped[level].append(possibility["possibility_id"])
+                and possibility.get("concept_id") and qp and pid
+                and not covered.get(pid, 0)
+                and qp not in used_qps[level]
+                and not int(state.get("pending_review_count") or 0)
+                and state.get("coverage_status") != "review_required"):
+            grouped[level].append(pid)
+            used_qps[level].add(qp)
     return grouped
 
 
