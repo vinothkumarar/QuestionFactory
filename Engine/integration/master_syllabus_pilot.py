@@ -130,7 +130,8 @@ def main():
             with Path("question_dup_recovery.jsonl").open("a",encoding="utf-8") as out:
                 out.write(json.dumps({"row":row,"save_error":str(exc)[:500]},ensure_ascii=False,default=str)+chr(10))
             print(json.dumps({"question_dup_save_failed":str(exc)[:200],"candidate_key":row["candidate_key"]}),flush=True)
-    client=OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    client=OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "90")), max_retries=1)
+    print(json.dumps({"progress": "api_client_ready", "request_timeout_seconds": float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "90")), "api_retries": 1}), flush=True)
     prompt=f"""Generate exactly {count} original {level} ({level_guidance[level]}) multiple-choice questions for the verified Master Syllabus:
 Subject: {subj['subject_name']}
 Unit: {unit['unit_name']}
@@ -227,7 +228,9 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "meaningfully fulfilled, still return your best attempt for rejection; "
                 "never switch targets. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
+        print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
         response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-5"),input=generation_prompt)
+        print(json.dumps({"progress":"generation_response_received","attempt":attempt,"response_id":response.id}),flush=True)
         raw=response.output_text.strip()
         if raw.startswith("```"):
             raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
@@ -266,9 +269,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             # Existing includes ONLY the canonical Master subtopic. Accepted
             # questions are treated as existing to prevent repeat selection.
             comparison_bank=existing+[{"question_text":q["question_text"]} for q in accepted_questions]
+            print(json.dumps({"progress":"duplicate_review_started","attempt":attempt,"candidates":len(structurally_valid)}),flush=True)
             decision=find_reasoning_duplicates(client,structurally_valid,comparison_bank,
                             model=os.environ.get("REVIEW_MODEL","gpt-5"))
             rejected=set(decision["rejected_indices"])
+            print(json.dumps({"progress":"duplicate_review_completed","attempt":attempt,"rejected":len(rejected)}),flush=True)
             for rejected_index in rejected:
                 candidate=structurally_valid[rejected_index]
                 retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+decision.get("reason_by_index",{}).get(str(rejected_index),"Reasoning-equivalent to an existing or batch question"),attempt,candidate_locations[id(candidate)])
@@ -278,6 +283,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 if i in rejected:
                     continue
                 # Independent mathematical verification of each survivor.
+                print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
                     verify_questions(client,[q],subj["subject_name"],ch["chapter_name"],
                         st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"))
@@ -297,6 +303,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                         print(json.dumps({"catalog_rejected":i,"reason":str(exc)[:250]}),flush=True)
                         continue
                 accepted_questions.append(q)
+                print(json.dumps({"progress":"candidate_accepted","attempt":attempt,"accepted":len(accepted_questions),"target":count}),flush=True)
                 accepted_candidate_history.append((attempt,candidate_locations[id(q)],q))
             if catalog_guided:
                 accepted_slots={q["_catalog_slot"] for q in accepted_questions}
