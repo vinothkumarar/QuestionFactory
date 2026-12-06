@@ -84,7 +84,7 @@ class CatalogSelectionTests(unittest.TestCase):
         self.assertEqual([t["possibility_id"] for t in targets],["P2","P3"])
 
     def test_full_coverage_not_saturation(self):
-        guidance={"difficulty":"S1","possibilities":[
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
             {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
              "possibility_id":"P1","difficulty":"S1"}],
             "saturation_status":"open","academic_verified":False,
