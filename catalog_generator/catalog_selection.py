@@ -163,11 +163,18 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
         choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
-    # Never generate again while an existing candidate for this path
-    # is awaiting academic review. Handle that saved candidate first.
+    # Check entire QP coverage and pending review BEFORE excluding any paths.
+    # Otherwise the sibling of a covered or pending possibility may slip through.
+    all_level_paths=[p for p in guidance["possibilities"]
+                     if p.get("difficulty")==guidance["difficulty"]]
+    blocked_qps={p["qp_id"] for p in all_level_paths
+                 if counts.get(p["possibility_id"],0)>0}
     if os.environ.get("CATALOG_PREFLIGHT_SKIP_PENDING", "true").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
-        choices=[p for p in choices if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)==0]
+        blocked_qps.update(p["qp_id"] for p in all_level_paths
+                           if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)>0
+                           or progress.get(p["possibility_id"],{}).get("coverage_status") == "review_required")
+    choices=[p for p in choices if p["qp_id"] not in blocked_qps]
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
@@ -176,9 +183,7 @@ def select_targets(guidance, count, saved_counts=None):
     # COVERAGE MODE: never spend credits on a second possibility from a QP
     # already represented by a saved question at the chosen difficulty.
     # Multiple practice variants must use a separate, explicit expansion mode.
-    used_qps={p["qp_id"] for p in choices if counts.get(p["possibility_id"],0)>0}
-    uncovered=[p for p in choices
-               if counts.get(p["possibility_id"],0)==0 and p["qp_id"] not in used_qps]
+    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0]
     selected=[]
     selected_qps=set()
     for p in uncovered:
