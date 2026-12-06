@@ -107,5 +107,34 @@ class CatalogSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_catalog_guidance("U10_CH3_ST1", "S5")
 
+
+    @patch.dict("os.environ", {"CATALOG_AUTO_SKIP_REVIEW": "true",
+                              "CATALOG_AUTO_EXCLUDE_IDS": '["P3"]'})
+    @patch("catalog_generator.catalog_selection.load_possibility_progress")
+    def test_auto_excludes_review_and_previous_failed_targets(self, progress):
+        progress.return_value = {
+            "P1": {"coverage_status": "review_required"},
+            "P2": {"coverage_status": "uncovered"},
+            "P3": {"coverage_status": "uncovered"}}
+        guidance = {"subtopic_code": "P7_CH2_ST9", "difficulty": "S2",
+                    "possibilities": [
+                        {"concept_id": "C1", "qp_id": "QP1", "archetype_ids": ["A1"],
+                         "possibility_id": pid, "difficulty": "S2"}
+                        for pid in ("P1", "P2", "P3")]}
+        targets = select_targets(guidance, 3)
+        self.assertEqual([v["possibility_id"] for v in targets], ["P2"])
+
+    def test_automatic_runner_skips_review_required(self):
+        from catalog_generator.auto_generation import remaining_by_level
+        guidance = {"possibilities": [
+            {"concept_id": "C1", "qp_id": "QP1", "archetype_ids": ["A1"],
+             "possibility_id": pid, "difficulty": "S2"}
+            for pid in ("P1", "P2", "P3")]}
+        statuses = {"P1": {"coverage_status": "review_required"},
+                    "P2": {"coverage_status": "uncovered"},
+                    "P3": {"coverage_status": "covered"}}
+        grouped = remaining_by_level(guidance, {"P3": 1}, statuses)
+        self.assertEqual(grouped["S2"], ["P2"])
+
 if __name__ == "__main__":
     unittest.main()
