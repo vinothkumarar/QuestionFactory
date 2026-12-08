@@ -163,26 +163,28 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
         choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
-    # Check entire QP coverage and pending review BEFORE excluding any paths.
-    # Otherwise the sibling of a covered or pending possibility may slip through.
+    # Coverage is per POSSIBILITY, never per whole QP. A successfully
+    # saved sibling must not permanently block other catalog possibilities.
+    # Unresolved academic reviews may temporarily hold the QP, to avoid
+    # paying for competing candidates before a pending decision is finished.
     all_level_paths=[p for p in guidance["possibilities"]
                      if p.get("difficulty")==guidance["difficulty"]]
-    blocked_qps={p["qp_id"] for p in all_level_paths
-                 if counts.get(p["possibility_id"],0)>0}
+    blocked_qps=set()
     if os.environ.get("CATALOG_PREFLIGHT_SKIP_PENDING", "true").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
-        blocked_qps.update(p["qp_id"] for p in all_level_paths
-                           if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)>0
-                           or progress.get(p["possibility_id"],{}).get("coverage_status") == "review_required")
+        blocked_qps={p["qp_id"] for p in all_level_paths
+                     if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)>0
+                     or progress.get(p["possibility_id"],{}).get("coverage_status") == "review_required"}
     choices=[p for p in choices if p["qp_id"] not in blocked_qps]
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
     if assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
-    # COVERAGE MODE: never spend credits on a second possibility from a QP
-    # already represented by a saved question at the chosen difficulty.
-    # Multiple practice variants must use a separate, explicit expansion mode.
+    # COVERAGE MODE: one question per uncovered POSSIBILITY, not per QP.
+    # Limit a batch to one sibling from each QP to control duplication/credits.
+    # The other sibling may become eligible on a later batch after fresh
+    # coverage, independent correctness and uniqueness checks.
     uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0]
     selected=[]
     selected_qps=set()
