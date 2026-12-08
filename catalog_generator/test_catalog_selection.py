@@ -142,7 +142,7 @@ class CatalogSelectionTests(unittest.TestCase):
         self.assertEqual(grouped["S2"], [])
 
 
-    def test_same_qp_sibling_not_selected_when_covered(self):
+    def test_saved_sibling_does_not_block_uncovered_possibility(self):
         guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
             {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
              "possibility_id":"P1","difficulty":"S1"},
@@ -151,7 +151,16 @@ class CatalogSelectionTests(unittest.TestCase):
             {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
              "possibility_id":"P3","difficulty":"S1"}]}
         selected=select_targets(guidance,3,{"P1":1})
-        self.assertEqual([v["possibility_id"] for v in selected],["P3"])
+        self.assertEqual([v["possibility_id"] for v in selected],["P2","P3"])
+
+    def test_auto_runner_selects_uncovered_sibling_after_saved_question(self):
+        from catalog_generator.auto_generation import remaining_by_level
+        guidance={"possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P2","difficulty":"S1"}]}
+        self.assertEqual(remaining_by_level(guidance,{"P1":1},{})["S1"],["P2"])
 
     def test_only_one_sibling_selected_in_same_batch(self):
         guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
