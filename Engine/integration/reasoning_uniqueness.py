@@ -14,7 +14,7 @@ def question_skeleton(value):
     legitimate numerical practice variants to be rejected deterministically.
     """
     value = str(value).casefold()
-    value = re.sub(r"[^\\w\\d]+", " ", value, flags=re.UNICODE)
+    value = re.sub(r"[\W_]+", " ", value, flags=re.UNICODE)
     return " ".join(value.split())
 
 
