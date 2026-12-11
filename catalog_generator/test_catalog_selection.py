@@ -296,5 +296,61 @@ class CatalogSelectionTests(unittest.TestCase):
             Client(),[{"question_text":stem}],[{"question_text":stem}])
         self.assertEqual(result["rejected_indices"],[0])
 
+    def test_practice_depth_reuses_covered_possibility_without_expanding_coverage(self):
+        from unittest.mock import patch
+        for subject in ("P","C","M"):
+            with self.subTest(subject=subject):
+                guidance={"subtopic_code":subject+"1_CH1_ST1","difficulty":"S3",
+                          "saturation_status":"open","academic_verified":False,
+                          "possibilities":[
+                    {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+                     "possibility_id":"P1","difficulty":"S3"},
+                    {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
+                     "possibility_id":"P2","difficulty":"S3"},
+                    {"concept_id":"C3","qp_id":"QP3","archetype_ids":["A3"],
+                     "possibility_id":"P3","difficulty":"S3"}]}
+                covered={"P1":3,"P2":1}
+                with patch.dict("os.environ",{"CATALOG_PREFLIGHT_SKIP_PENDING":"false",
+                                               "CATALOG_AUTO_SKIP_REVIEW":"false",
+                                               "CATALOG_AUTO_EXCLUDE_IDS":""}):
+                    selected=select_targets(guidance,3,covered,generation_mode="practice")
+                    fresh=select_targets(guidance,3,covered)
+                self.assertEqual([p["possibility_id"] for p in selected],["P2","P1"])
+                self.assertEqual([p["possibility_id"] for p in fresh],["P3"])
+                before=assess_saturation(guidance,covered)
+                after=assess_saturation(guidance,{"P1":3,"P2":2})
+                self.assertEqual(before["covered"],after["covered"])
+                self.assertEqual(after["practice_depth"]["additional_questions"],3)
+                self.assertEqual(after["practice_depth"]["capacity"],"unassessed")
+                self.assertEqual(after["status"],"open")
+
+    def test_practice_does_not_override_pending_review_or_claim_saturation(self):
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S2","saturation_status":"saturated",
+                  "academic_verified":True,"unexplored_reasoning":[],
+                  "possibilities":[
+                    {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+                     "possibility_id":"P1","difficulty":"S2"},
+                    {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A2"],
+                     "possibility_id":"P2","difficulty":"S2"}]}
+        covered={"P1":1,"P2":1}
+        progress={"P1":{"pending_review_count":1},"P2":{"pending_review_count":0}}
+        with patch.dict("os.environ",{"CATALOG_PREFLIGHT_SKIP_PENDING":"true",
+                                       "CATALOG_AUTO_SKIP_REVIEW":"false",
+                                       "CATALOG_AUTO_EXCLUDE_IDS":""}):
+            with patch("catalog_generator.catalog_selection.load_possibility_progress",
+                       return_value=progress):
+                chosen=select_targets(guidance,2,covered,generation_mode="practice")
+        self.assertEqual([p["possibility_id"] for p in chosen],["P2"])
+        self.assertEqual(assess_saturation(guidance,covered)["status"],"saturated")
+
+    def test_practice_requires_covered_paths_and_valid_mode(self):
+        guidance={"subtopic_code":"TEST_ST","difficulty":"S1","possibilities":[
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S1"}]}
+        with self.assertRaisesRegex(ValueError,"No covered eligible"):
+            select_targets(guidance,1,{},generation_mode="practice")
+        with self.assertRaisesRegex(ValueError,"Generation mode"):
+            select_targets(guidance,1,{},generation_mode="unknown")
+
 if __name__ == "__main__":
     unittest.main()
