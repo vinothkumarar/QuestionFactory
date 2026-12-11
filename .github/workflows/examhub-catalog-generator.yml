@@ -18,6 +18,12 @@ on:
         default: S1
         type: choice
         options: [AUTO, S1, S2, S3, S4]
+      generation_mode:
+        description: Coverage discovers paths; practice deepens covered paths (non-AUTO only)
+        required: true
+        default: coverage
+        type: choice
+        options: [coverage, practice]
       dry_run:
         description: Validate only, never insert questions
         required: true
@@ -44,6 +50,7 @@ jobs:
       QUESTION_DIFFICULTY: ${{ inputs.difficulty }}
       DRY_RUN: ${{ inputs.dry_run }}
       CATALOG_GUIDED: 'true'
+      CATALOG_GENERATION_MODE: ${{ inputs.generation_mode }}
       CATALOG_LIVE_ENABLED: ${{ inputs.dry_run == false && (inputs.difficulty == 'AUTO' || fromJSON(inputs.count) <= 5) }}
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +68,13 @@ jobs:
         run: python -m py_compile Engine/integration/master_syllabus_pilot.py catalog_generator/reconcile_existing_questions.py catalog_generator/catalog_selection.py catalog_generator/auto_generation.py
       - name: Offline catalog provenance tests (no API credits)
         run: python -m unittest catalog_generator.test_catalog_selection
+      - name: Validate coverage or practice mode (no AI credits)
+        run: |
+          case "$CATALOG_GENERATION_MODE" in coverage|practice) ;; *) exit 1 ;; esac
+          if [ "$CATALOG_GENERATION_MODE" = 'practice' ]; then
+            test "$QUESTION_DIFFICULTY" != 'AUTO'
+            test "$QUESTION_COUNT" -le 5
+          fi
       - name: Enforce bounded live draft limits
         if: ${{ inputs.dry_run == false }}
         run: |
