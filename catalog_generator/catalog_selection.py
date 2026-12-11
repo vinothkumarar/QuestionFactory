@@ -176,14 +176,25 @@ def assess_saturation(guidance, saved_counts):
         status="coverage_complete_review_required"
     else:
         status="open"
+    question_total=sum(saved_counts.get(p["possibility_id"],0) for p in eligible)
     return {"status":status,"difficulty":guidance["difficulty"],
         "possibilities":total,"covered":used,"uncovered":total-used,
-        "saved_question_count":sum(saved_counts.get(p["possibility_id"],0) for p in eligible),
-        "note":"Coverage is not proof of saturation; reasoning exhaustion needs reviewed evidence."}
+        "saved_question_count":question_total,
+        "practice_depth":{"saved_questions":question_total,
+                          "covered_paths":used,
+                          "additional_questions":max(0,question_total-used),
+                          "capacity":"unassessed"},
+        "note":"Coverage is not proof of saturation; practice capacity requires independent evidence."}
 
 
-def select_targets(guidance, count, saved_counts=None):
-    """Prioritize least-used catalog possibilities, without regenerating the catalog."""
+def select_targets(guidance, count, saved_counts=None, *, generation_mode="coverage"):
+    """Select uncovered reasoning paths or covered paths for distinct practice.
+
+    Coverage is the backward-compatible default. Practice does not imply
+    saturation and still runs the full correctness/uniqueness validators.
+    """
+    if generation_mode not in ("coverage","practice"):
+        raise ValueError("Generation mode must be coverage or practice")
     if not 1<=count<=20:
         raise ValueError("Question count must be 1-20")
     choices=[p for p in guidance["possibilities"]
@@ -208,17 +219,20 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
-    if assess_saturation(guidance,counts)["status"]=="saturated":
+    if generation_mode=="coverage" and assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
-    # COVERAGE MODE: one question per uncovered POSSIBILITY, not per QP.
-    # Limit a batch to one sibling from each QP to control duplication/credits.
-    # The other sibling may become eligible on a later batch after fresh
-    # coverage, independent correctness and uniqueness checks.
-    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0
-               and not numeric_only_sibling(p, guidance["possibilities"], counts)]
+    # Coverage discovers missing paths; practice deepens already represented paths.
+    # Neither mode manufactures a numeric quota or declares saturation.
+    if generation_mode=="coverage":
+        candidates=[p for p in choices if counts.get(p["possibility_id"],0)==0
+                    and not numeric_only_sibling(p, guidance["possibilities"], counts)]
+    else:
+        candidates=sorted(
+            (p for p in choices if counts.get(p["possibility_id"],0)>0),
+            key=lambda p:(counts[p["possibility_id"]],p["possibility_id"]))
     selected=[]
     selected_qps=set()
-    for p in uncovered:
+    for p in candidates:
         if p["qp_id"] in selected_qps:
             continue
         selected.append(p)
@@ -226,6 +240,8 @@ def select_targets(guidance, count, saved_counts=None):
         if len(selected)>=count:
             break
     if not selected:
+        if generation_mode=="practice":
+            raise ValueError("No covered eligible CIRE possibilities for practice depth; complete initial coverage or review pending candidates")
         raise ValueError("No eligible uncovered CIRE possibilities at this difficulty; review saved coverage, pending reviews and catalog quality")
     return selected
 
