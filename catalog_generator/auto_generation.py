@@ -14,6 +14,7 @@ from catalog_generator.catalog_selection import (
     build_catalog_guidance,
     load_saved_catalog_coverage,
     load_possibility_progress,
+    numeric_only_sibling,
 )
 
 LEVELS = ("S1", "S2", "S3", "S4")
@@ -44,6 +45,7 @@ def remaining_by_level(guidance, covered, progress=None):
         if (level in grouped and len(ids) == 1 and ids[0]
                 and possibility.get("concept_id") and qp and pid
                 and not covered.get(pid, 0)
+                and not numeric_only_sibling(possibility, guidance["possibilities"], covered)
                 and qp not in used_qps[level]
                 and not int(state.get("pending_review_count") or 0)
                 and state.get("coverage_status") != "review_required"):
