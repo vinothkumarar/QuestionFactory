@@ -24,18 +24,10 @@ REPORT_DIR = Path("catalog_generator_auto_reports")
 def remaining_by_level(guidance, covered, progress=None):
     grouped = {level: [] for level in LEVELS}
     progress = progress or {}
-    # Saved coverage is scoped to each possibility, NOT the whole QP.
-    # Keep unresolved academic-review QPs temporarily on hold; within this
-    # selection round, choose at most one sibling per QP to limit AI spend.
+    # Coverage and review holds are per possibility. One sibling per QP
+    # in this batch limits spend; a pending sibling cannot block unrelated
+    # academic work under the same QP.
     used_qps = {level: set() for level in LEVELS}
-    for possibility in guidance["possibilities"]:
-        level = possibility.get("difficulty")
-        state = progress.get(possibility.get("possibility_id"), {})
-        if level in LEVELS and (
-            int(state.get("pending_review_count") or 0) > 0
-            or state.get("coverage_status") == "review_required"
-        ):
-            used_qps[level].add(possibility.get("qp_id"))
     for possibility in guidance["possibilities"]:
         level = possibility.get("difficulty")
         ids = possibility.get("archetype_ids") or []
