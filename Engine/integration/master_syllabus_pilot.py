@@ -24,6 +24,7 @@ from Engine.quality.archetype_validator import ArchetypeValidator
 from Engine.integration.independent_answer_review import verify_questions
 from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
 from catalog_generator.candidate_format import normalize_reasoning_metadata, missing_or_invalid_fields, option_errors
+from catalog_generator.answer_option_balance import balance_answer_position
 
 def main():
     base=os.environ["SUPABASE_URL"].rstrip("/")
@@ -81,13 +82,19 @@ def main():
     # This is the only duplicate-comparison scope, regardless of exam mappings.
     existing=[]
     for page in range(100):
-        batch=api("questions?subtopic_id=eq."+st["id"]+"&select=question_text,concept_tested,question_archetype&order=id.asc&limit=1000&offset="+str(page*1000))
+        batch=api("questions?subtopic_id=eq."+st["id"]+"&select=question_text,concept_tested,question_archetype,correct_option,status&order=id.asc&limit=1000&offset="+str(page*1000))
         existing.extend(batch)
         if len(batch)<1000:
             break
     else:
         raise RuntimeError("Duplicate scan exceeded 100000 existing questions")
     print(json.dumps({"existing_subtopic_questions":len(existing),"subtopic":code}),flush=True)
+    # Include only ACTIVE questions in answer-position balancing. Updated after
+    # each candidate; AUTO sub-batches reload the count independently.
+    from collections import Counter
+    answer_position_counts=Counter(str(row.get("correct_option") or "").strip().upper()
+       for row in existing if str(row.get("status") or "").lower()=="active"
+       and str(row.get("correct_option") or "").strip().upper() in "ABCD")
     # Dynamic CIRE coverage uses only previously accepted canonical-subtopic
     # question metadata. No extra model call or up-front catalog generation.
     from collections import Counter
@@ -368,6 +375,16 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         required=("question_text","option_a","option_b","option_c","option_d","correct_option","answer","explanation","concept_tested","question_pattern","question_archetype")
         if any(not isinstance(q.get(f),str) or not q[f].strip() for f in required):
             raise RuntimeError(f"Question {i}: missing required fields")
+        # Independent academic review has already passed. Reposition options
+        # without rewriting the reviewed question or changing its answer text.
+        try:
+            placement=balance_answer_position(q,answer_position_counts)
+            print(json.dumps({"answer_option_balanced":{"question":i,**placement}}),flush=True)
+        except (ValueError,AssertionError) as exc:
+            metrics["validator_rejected"]+=1
+            saved_attempt,saved_index=accepted_original_index.get(id(q),(0,i))
+            retain_rejected(q,"validator_failed","Correct-option balancing: "+str(exc),saved_attempt,saved_index)
+            continue
         options=[q["option_"+x] for x in "abcd"]
         if len(set(x.strip().casefold() for x in options))!=4:
             raise RuntimeError(f"Question {i}: duplicate options")
