@@ -260,5 +260,41 @@ class CatalogSelectionTests(unittest.TestCase):
                 outcome=assess_saturation(guidance,{subject+"1":1})
                 self.assertEqual(outcome["status"],"coverage_complete_review_required")
 
+    def test_numeric_variants_reach_academic_review_instead_of_auto_rejection(self):
+        import json
+        from Engine.integration.reasoning_uniqueness import (
+            find_reasoning_duplicates, question_skeleton)
+        original="Calculate F for masses 5 kg and 10 kg separated by 2 m."
+        variant="Calculate F for masses 1000 kg and 500 kg separated by 10 m."
+        self.assertNotEqual(question_skeleton(original),question_skeleton(variant))
+        class Response:
+            output_text=json.dumps({"duplicates":[]})
+        class Responses:
+            def __init__(self): self.called=0
+            def create(self, model, input):
+                self.called+=1
+                return Response()
+        class Client:
+            def __init__(self): self.responses=Responses()
+        client=Client()
+        outcome=find_reasoning_duplicates(
+            client,[{"question_text":variant}],[{"question_text":original}])
+        self.assertEqual(outcome["rejected_indices"],[])
+        self.assertEqual(client.responses.called,1)
+
+    def test_identical_question_is_still_blocked_deterministically(self):
+        import json
+        from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
+        stem="Calculate F for masses 5 kg and 10 kg separated by 2 m."
+        class Response:
+            output_text=json.dumps({"duplicates":[]})
+        class Responses:
+            def create(self, model, input): return Response()
+        class Client:
+            responses=Responses()
+        result=find_reasoning_duplicates(
+            Client(),[{"question_text":stem}],[{"question_text":stem}])
+        self.assertEqual(result["rejected_indices"],[0])
+
 if __name__ == "__main__":
     unittest.main()
