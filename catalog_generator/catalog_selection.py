@@ -198,19 +198,13 @@ def select_targets(guidance, count, saved_counts=None):
     if os.environ.get("CATALOG_AUTO_SKIP_REVIEW", "").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
         choices=[p for p in choices if progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
-    # Coverage is per POSSIBILITY, never per whole QP. A successfully
-    # saved sibling must not permanently block other catalog possibilities.
-    # Unresolved academic reviews may temporarily hold the QP, to avoid
-    # paying for competing candidates before a pending decision is finished.
-    all_level_paths=[p for p in guidance["possibilities"]
-                     if p.get("difficulty")==guidance["difficulty"]]
-    blocked_qps=set()
+    # Pending reviews block only their own possibility, not a whole QP.
+    # Same-QP siblings remain limited to one per generation batch below.
     if os.environ.get("CATALOG_PREFLIGHT_SKIP_PENDING", "true").lower() in {"true","1","yes"}:
         progress=load_possibility_progress(guidance["subtopic_code"])
-        blocked_qps={p["qp_id"] for p in all_level_paths
-                     if int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)>0
-                     or progress.get(p["possibility_id"],{}).get("coverage_status") == "review_required"}
-    choices=[p for p in choices if p["qp_id"] not in blocked_qps]
+        choices=[p for p in choices
+                 if not int(progress.get(p["possibility_id"],{}).get("pending_review_count") or 0)
+                 and progress.get(p["possibility_id"],{}).get("coverage_status") != "review_required"]
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
@@ -232,7 +226,7 @@ def select_targets(guidance, count, saved_counts=None):
         if len(selected)>=count:
             break
     if not selected:
-        raise ValueError("No uncovered QP reasoning paths at this difficulty; review catalog coverage before generating again")
+        raise ValueError("No eligible uncovered CIRE possibilities at this difficulty; review saved coverage, pending reviews and catalog quality")
     return selected
 
 def check_target_identity(question, target):
