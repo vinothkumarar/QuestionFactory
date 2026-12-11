@@ -126,8 +126,7 @@ class CatalogSelectionTests(unittest.TestCase):
                         {"concept_id": "C1", "qp_id": "QP1", "archetype_ids": ["A1"],
                          "possibility_id": pid, "difficulty": "S2"}
                         for pid in ("P1", "P2", "P3")]}
-        with self.assertRaisesRegex(ValueError, "No uncovered QP"):
-            select_targets(guidance, 3)
+        self.assertEqual([p["possibility_id"] for p in select_targets(guidance, 3)], ["P2"])
 
     def test_automatic_runner_skips_review_required(self):
         from catalog_generator.auto_generation import remaining_by_level
@@ -139,7 +138,7 @@ class CatalogSelectionTests(unittest.TestCase):
                     "P2": {"coverage_status": "uncovered"},
                     "P3": {"coverage_status": "covered"}}
         grouped = remaining_by_level(guidance, {"P3": 1}, statuses)
-        self.assertEqual(grouped["S2"], [])
+        self.assertEqual(grouped["S2"], ["P2"])
 
 
     def test_saved_sibling_does_not_block_uncovered_possibility(self):
@@ -178,7 +177,7 @@ class CatalogSelectionTests(unittest.TestCase):
             {"concept_id":"C2","qp_id":"QP2","archetype_ids":["A1"],
              "possibility_id":"P3","difficulty":"S1"}]}
         states={"P1":{"pending_review_count":3},"P2":{},"P3":{}}
-        self.assertEqual(remaining_by_level(guidance,{},states)["S1"],["P3"])
+        self.assertEqual(remaining_by_level(guidance,{},states)["S1"],["P2","P3"])
 
     def test_uniqueness_prompt_allows_distinct_tasks_using_same_law(self):
         import json
@@ -227,6 +226,39 @@ class CatalogSelectionTests(unittest.TestCase):
                  {"qp_id":"QP1","possibility_id":"P2","difficulty":"S2",
                   "unknown":"Field strength","givens":"Mass = 8 kg, Distance = 3 m"}]
         self.assertFalse(numeric_only_sibling(options[1],options,{}))
+
+    def test_pending_review_is_possibility_scoped_for_all_subjects(self):
+        from catalog_generator.auto_generation import remaining_by_level
+        for subject, suffix in (("physics", "P"), ("chemistry", "C"), ("mathematics", "M")):
+            with self.subTest(subject=subject):
+                guidance={"subtopic_code":suffix+"1_CH1_ST1","difficulty":"S3",
+                          "possibilities":[
+                    {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+                     "possibility_id":"reviewed","difficulty":"S3","unknown":"value",
+                     "givens":"input x"},
+                    {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+                     "possibility_id":"independent","difficulty":"S3","unknown":"different value",
+                     "givens":"input y"}]}
+                progress={"reviewed":{"coverage_status":"review_required","pending_review_count":2},
+                          "independent":{"coverage_status":"uncovered","pending_review_count":0}}
+                with patch.dict("os.environ", {"CATALOG_PREFLIGHT_SKIP_PENDING":"true",
+                                               "CATALOG_AUTO_SKIP_REVIEW":"true",
+                                               "CATALOG_AUTO_EXCLUDE_IDS":""}):
+                    with patch("catalog_generator.catalog_selection.load_possibility_progress",
+                               return_value=progress):
+                        chosen=select_targets(guidance,2)
+                self.assertEqual([p["possibility_id"] for p in chosen],["independent"])
+                self.assertEqual(remaining_by_level(guidance,{},progress)["S3"],["independent"])
+
+    def test_coverage_complete_does_not_claim_academic_saturation_across_subjects(self):
+        for subject in ("Physics","Chemistry","Mathematics"):
+            with self.subTest(subject=subject):
+                guidance={"difficulty":"S3","saturation_status":"open",
+                          "academic_verified":False,"unexplored_reasoning":[],
+                          "possibilities":[{"possibility_id":subject+"1","difficulty":"S3",
+                                            "archetype_ids":["A1"]}]}
+                outcome=assess_saturation(guidance,{subject+"1":1})
+                self.assertEqual(outcome["status"],"coverage_complete_review_required")
 
 if __name__ == "__main__":
     unittest.main()
