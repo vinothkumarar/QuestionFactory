@@ -180,5 +180,25 @@ class CatalogSelectionTests(unittest.TestCase):
         states={"P1":{"pending_review_count":3},"P2":{},"P3":{}}
         self.assertEqual(remaining_by_level(guidance,{},states)["S1"],["P3"])
 
+    def test_uniqueness_prompt_allows_distinct_tasks_using_same_law(self):
+        import json
+        from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
+        class DummyResponse:
+            output_text = json.dumps({"duplicates":[]})
+        class DummyResponses:
+            def create(self, model, input):
+                self.prompt = input
+                return DummyResponse()
+        class DummyClient:
+            responses = DummyResponses()
+        client = DummyClient()
+        result = find_reasoning_duplicates(
+            client,
+            [{"question_text":"Given two gravitational forces, determine their ratio with both mass and distance changing."}],
+            [{"question_text":"Calculate gravitational attraction of two point masses at a distance."}])
+        self.assertEqual(result["rejected_indices"], [])
+        self.assertIn("shared equation", client.responses.prompt)
+        self.assertIn("superficial copies", client.responses.prompt)
+
 if __name__ == "__main__":
     unittest.main()
