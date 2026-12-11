@@ -149,10 +149,11 @@ reasoning structures relative to the existing canonical-subtopic questions above
 force an artificial concept when the syllabus scope is narrow. An archetype label alone
 does not make a repeated problem unique.
 Current canonical-subtopic coverage (historical labels are approximate, not formal catalog IDs):\n{json.dumps(coverage, ensure_ascii=False)}\nPrefer meaningful gaps, without inventing artificial distinctions.\nFollow the chosen CIRE possibility and its actual academic task. Sharing a concept, law or
-formula does NOT make questions duplicates. A meaningful practice variant must change the
-unknown, conditions, representation, required inference or multi-step calculation, rather
-than merely swapping numbers, names, settings or wording. Reject superficial copies; never
-fabricate artificial reasoning. Preserve full academic correctness and catalog traceability.
+formula does NOT make questions duplicates. A meaningful practice variant can use the same formula and solution steps if the numerical
+givens actually change the calculation and produce a correctly verified answer, or if the
+unknown, constraints, representation or required inference meaningfully differ. Merely
+changing names, setting, wording or units with unchanged underlying values and answer
+is a superficial copy. Reject superficial copies; never fabricate reasoning. Preserve full academic correctness and catalog traceability.
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
 Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the given information, target unknown and reasoning pathway. Avoid cosmetic variants. IMPORTANT: question_archetype must be one nonempty STRING, not a list.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
@@ -225,10 +226,12 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                        "givens":t["givens"],"unknown":t["unknown"],
                        "reasoning_steps":t["reasoning_steps"]} for slot,t in pending_targets]
             generation_prompt += ("\\nReturn one question per ordered target, in the "
-                "SAME ORDER with exact matching catalog IDs. Do not invent cosmetic "
-                "numerical variants or change target identity. If this target lacks an "
-                "academically distinct task, return a structurally invalid candidate "
-                "for that slot (rejected without saving), never a fabricated variation. TARGETS: "
+                "SAME ORDER with exact matching catalog IDs. Meaningful numerical practice "
+                "variants require changed substantive givens and a verified corresponding "
+                "answer; changing only context, names or prose is not sufficient. "
+                "If a target cannot produce a valid question within the saved CIRE scope, "
+                "return a clearly invalid candidate for that target rather than fabricating "
+                "reasoning or switching paths. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
         print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
         response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-5"),input=generation_prompt)
