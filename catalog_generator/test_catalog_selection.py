@@ -91,7 +91,7 @@ class CatalogSelectionTests(unittest.TestCase):
             "unexplored_reasoning":[]}
         assessment=assess_saturation(guidance,{"P1":1})
         self.assertEqual(assessment["status"],"coverage_complete_review_required")
-        with self.assertRaisesRegex(ValueError,"No uncovered"):
+        with self.assertRaisesRegex(ValueError,"No eligible uncovered"):
             select_targets(guidance,1,{"P1":1})
 
     def test_unverified_catalog_cannot_claim_saturated(self):
