@@ -30,6 +30,9 @@ def main():
     code=os.environ.get("MASTER_SUBTOPIC_CODE","A1_CH1_ST1")
     count=int(os.environ.get("QUESTION_COUNT","5"))
     level=os.environ.get("QUESTION_DIFFICULTY","S1").strip().upper()
+    generation_mode=os.environ.get("CATALOG_GENERATION_MODE","coverage").strip().lower()
+    if generation_mode not in ("coverage","practice"):
+        raise ValueError("CATALOG_GENERATION_MODE must be coverage or practice")
     level_to_db={"S1":"S1","S2":"S2","S3":"S3","S4":"S4"}
     if level not in level_to_db:
         raise ValueError("QUESTION_DIFFICULTY must be S1, S2, S3 or S4")
@@ -37,6 +40,8 @@ def main():
                     "S2":"standard application, two linked reasoning steps",
                     "S3":"advanced multi-step reasoning and synthesis",
                     "S4":"non-routine expert reasoning with a genuinely demanding insight"}
+    if generation_mode=="practice" and os.environ.get("CATALOG_GUIDED","false").lower() not in ("1","true","yes"):
+        raise ValueError("Practice-depth requires catalog-guided provenance")
     if not 1<=count<=20 or not re.fullmatch(r"[A-Za-z0-9_]+",code):
         raise ValueError("Invalid pilot inputs")
     # Validate legacy JWT role without exposing the secret.
@@ -179,11 +184,13 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                       and p.get("difficulty")==level and len(p.get("archetype_ids",[]))==1]
             if len(possible)!=1:
                 raise ValueError("Requested catalog possibility is not valid at selected difficulty")
-            if saved_counts.get(requested_possibility,0):
+            if generation_mode=="coverage" and saved_counts.get(requested_possibility,0):
                 raise ValueError('Requested CIRE possibility is already covered by an existing question')
+            if generation_mode=="practice" and not saved_counts.get(requested_possibility,0):
+                raise ValueError('Practice-depth mode requires a previously covered CIRE possibility')
             targets=possible
         else:
-            targets=select_targets(guidance,count,saved_counts)
+            targets=select_targets(guidance,count,saved_counts,generation_mode=generation_mode)
         # One distinct target per generated question; never pad a request with repeats.
         if len(targets)<count:
             print(json.dumps({'coverage_target_adjustment':{'requested':count,'uncovered_selected':len(targets)}}),flush=True)
@@ -199,6 +206,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                    "Do not simply copy the catalog example; produce a new "
                    "valid question with the same reasoning pathway.\\n")
         print(json.dumps({"catalog_guided": True,
+                          "generation_mode":generation_mode,
                           "catalog_possibilities": len(guidance["possibilities"]),
                           "subtopic": code}), flush=True)
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
