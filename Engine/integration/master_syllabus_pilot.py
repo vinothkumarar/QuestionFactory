@@ -138,7 +138,7 @@ Unit: {unit['unit_name']}
 Chapter: {ch['chapter_name']}
 Subtopic: {st['subtopic_name']}
 Use varied scenarios strictly relevant to the named subtopic. Do not force percentage questions unless the subtopic requires percentages. Prefer Indian educational contexts and INR (₹) for money.
-Existing questions in this SAME canonical subtopic (do not reproduce their reasoning structures):
+Existing questions in this SAME canonical subtopic (avoid exact or superficial copies; a shared law alone is not duplication):
 {json.dumps([row["question_text"] for row in existing], ensure_ascii=False)}
 For EACH proposed question, first plan internally:
 - CONCEPT: the specific knowledge relationship being tested, not merely the chapter title.
@@ -148,12 +148,13 @@ Diversify CONCEPT and QP selections across this batch. Prefer underrepresented c
 reasoning structures relative to the existing canonical-subtopic questions above. Do not
 force an artificial concept when the syllabus scope is narrow. An archetype label alone
 does not make a repeated problem unique.
-Current canonical-subtopic coverage (historical labels are approximate, not formal catalog IDs):\n{json.dumps(coverage, ensure_ascii=False)}\nPrefer meaningful gaps, without inventing artificial distinctions.\nDesign NEW givens-to-unknown relationships, inference steps and solution strategies.
-Do NOT merely change values, names, wording, currencies, or contexts. Reusing a concept is allowed,
-but reusing the same mathematical question pattern is not. If the topic has no remaining genuinely
-distinct S1 patterns, generation must fail rather than invent cosmetic variants.
+Current canonical-subtopic coverage (historical labels are approximate, not formal catalog IDs):\n{json.dumps(coverage, ensure_ascii=False)}\nPrefer meaningful gaps, without inventing artificial distinctions.\nFollow the chosen CIRE possibility and its actual academic task. Sharing a concept, law or
+formula does NOT make questions duplicates. A meaningful practice variant must change the
+unknown, conditions, representation, required inference or multi-step calculation, rather
+than merely swapping numbers, names, settings or wording. Reject superficial copies; never
+fabricate artificial reasoning. Preserve full academic correctness and catalog traceability.
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
-Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the abstract givens, target unknown and distinctive reasoning pathway independent of numerical values. Avoid cosmetic variants.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
+Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the given information, target unknown and reasoning pathway. Avoid cosmetic variants. IMPORTANT: question_archetype must be one nonempty STRING, not a list.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
     catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
     if catalog_guided:
@@ -224,9 +225,10 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                        "givens":t["givens"],"unknown":t["unknown"],
                        "reasoning_steps":t["reasoning_steps"]} for slot,t in pending_targets]
             generation_prompt += ("\\nReturn one question per ordered target, in the "
-                "SAME ORDER with exact matching catalog IDs. If a target cannot be "
-                "meaningfully fulfilled, still return your best attempt for rejection; "
-                "never switch targets. TARGETS: "
+                "SAME ORDER with exact matching catalog IDs. Do not invent cosmetic "
+                "numerical variants or change target identity. If this target lacks an "
+                "academically distinct task, return a structurally invalid candidate "
+                "for that slot (rejected without saving), never a fabricated variation. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
         print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
         response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-5"),input=generation_prompt)
@@ -244,6 +246,12 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         structurally_valid=[]
         candidate_locations={id(q):index for index,q in enumerate(candidates) if isinstance(q,dict)}
         for candidate_index,q in enumerate(candidates):
+            # Normalize only an unambiguous singleton archetype label; no academic
+            # values or answer choices are modified. Other arrays still fail.
+            if isinstance(q,dict) and isinstance(q.get("question_archetype"),list):
+                labels=q["question_archetype"]
+                if len(labels)==1 and isinstance(labels[0],str) and labels[0].strip():
+                    q["question_archetype"]=labels[0].strip()
             if not isinstance(q,dict) or any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
                 retain_rejected(q,"format_invalid","Missing or invalid mandatory question field",attempt,candidate_index)
                 continue
