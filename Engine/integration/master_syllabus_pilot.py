@@ -23,6 +23,7 @@ from Engine.quality.difficulty_validator import DifficultyValidator
 from Engine.quality.archetype_validator import ArchetypeValidator
 from Engine.integration.independent_answer_review import verify_questions
 from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
+from catalog_generator.candidate_format import normalize_reasoning_metadata, missing_or_invalid_fields, option_errors
 
 def main():
     base=os.environ["SUPABASE_URL"].rstrip("/")
@@ -160,7 +161,7 @@ unknown, constraints, representation or required inference meaningfully differ. 
 changing names, setting, wording or units with unchanged underlying values and answer
 is a superficial copy. Reject superficial copies; never fabricate reasoning. Preserve full academic correctness and catalog traceability.
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
-Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. For the possibility fields describe the given information, target unknown and reasoning pathway. Avoid cosmetic variants. IMPORTANT: question_archetype must be one nonempty STRING, not a list.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
+Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. Each field must be a nonempty string. For possibility_givens and possibility_reasoning_steps, if you accidentally produce structured JSON it will be normalized only when semantically safe. For the possibility fields describe the given information, target unknown and reasoning pathway. Avoid cosmetic variants. IMPORTANT: question_archetype must be one nonempty STRING, not a list.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
     catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
     if catalog_guided:
@@ -216,6 +217,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     accepted_candidate_history=[]
     metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"catalog_rejected":0,"validator_rejected":0,"attempts":0}
     feedback=""
+    previously_rejected=[]
     for attempt in range(1,max_attempts+1):
         needed=len(pending_targets) if catalog_guided else count-len(accepted_questions)
         if needed==0:
@@ -225,6 +227,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "\\nAlready accepted questions in this batch; do not repeat their reasoning: "
             +json.dumps([q["question_text"] for q in accepted_questions],ensure_ascii=False)
             +feedback
+            + ("\nPrevious rejected questions from this run (DO NOT repeat their actual substantive givens, unknown and calculation; changing a city or labels is insufficient): "
+               +json.dumps(previously_rejected[-12:],ensure_ascii=False) if previously_rejected else "")
         )
         if catalog_guided:
             numbered=[{"slot":slot+1,"concept_id":t["concept_id"],
@@ -237,6 +241,10 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "SAME ORDER with exact matching catalog IDs. Meaningful numerical practice "
                 "variants require changed substantive givens and a verified corresponding "
                 "answer; changing only context, names or prose is not sufficient. "
+                "Explicitly inspect prior rejected questions and the existing question bank, "
+                "and choose a numerically or conceptually different task with independently "
+                "verified calculations. Never reuse the exact same masses and separation "
+                "or just restate the same answer in numerical form. "
                 "If a target cannot produce a valid question within the saved CIRE scope, "
                 "return a clearly invalid candidate for that target rather than fabricating "
                 "reasoning or switching paths. TARGETS: "
@@ -251,8 +259,6 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         metrics["attempts"]+=1
         if not isinstance(candidates,list) or len(candidates)!=needed:
             raise RuntimeError("Wrong question count")
-        required=("question_text","option_a","option_b","option_c","option_d",
-                  "correct_option","answer","explanation","concept_tested","concept_definition","question_pattern","question_archetype","possibility_givens","possibility_unknown","possibility_reasoning_steps")
         metrics["generated_candidates"]+=len(candidates)
         structurally_valid=[]
         candidate_locations={id(q):index for index,q in enumerate(candidates) if isinstance(q,dict)}
@@ -263,14 +269,17 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 labels=q["question_archetype"]
                 if len(labels)==1 and isinstance(labels[0],str) and labels[0].strip():
                     q["question_archetype"]=labels[0].strip()
-            if not isinstance(q,dict) or any(not isinstance(q.get(k),str) or not q[k].strip() for k in required):
-                retain_rejected(q,"format_invalid","Missing or invalid mandatory question field",attempt,candidate_index)
+            normalize_reasoning_metadata(q)
+            invalid_fields=missing_or_invalid_fields(q)
+            if invalid_fields:
+                retain_rejected(q,"format_invalid","Invalid or missing fields: "+", ".join(invalid_fields),attempt,candidate_index)
+                if isinstance(q,dict):
+                    previously_rejected.append({"question_text":q.get("question_text",""),"reason":"Invalid or missing fields: "+", ".join(invalid_fields)})
                 continue
-            options=[q["option_"+x] for x in "abcd"]
-            key=q["correct_option"].strip().upper()
-            if (len({x.strip().casefold() for x in options})!=4 or key not in "ABCD"
-                or q["answer"].strip()!=q["option_"+key.lower()].strip()):
-                retain_rejected(q,"format_invalid","Options repeated, correct option invalid, or answer mismatch",attempt,candidate_index)
+            errors=option_errors(q)
+            if errors:
+                retain_rejected(q,"format_invalid","; ".join(errors),attempt,candidate_index)
+                previously_rejected.append({"question_text":q["question_text"],"reason":"; ".join(errors)})
                 continue
             if catalog_guided:
                 slot,target=pending_targets[candidate_index]
@@ -295,7 +304,9 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             print(json.dumps({"progress":"duplicate_review_completed","attempt":attempt,"rejected":len(rejected)}),flush=True)
             for rejected_index in rejected:
                 candidate=structurally_valid[rejected_index]
-                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+decision.get("reason_by_index",{}).get(str(rejected_index),"Reasoning-equivalent to an existing or batch question"),attempt,candidate_locations[id(candidate)])
+                duplicate_reason=decision.get("reason_by_index",{}).get(str(rejected_index),"Reasoning-equivalent to an existing or batch question")
+                retain_rejected(candidate,"duplicate","Reasoning uniqueness check: "+duplicate_reason,attempt,candidate_locations[id(candidate)])
+                previously_rejected.append({"question_text":candidate["question_text"],"reason":duplicate_reason})
             metrics["duplicates_rejected"]+=len(rejected)
             feedback="\nAvoid these rejected reasoning patterns: "+json.dumps(decision["reasons"],ensure_ascii=False)
             for i,q in enumerate(structurally_valid):
