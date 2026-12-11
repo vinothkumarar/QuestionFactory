@@ -132,9 +132,9 @@ def main():
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
         with open(step_summary, "a", encoding="utf-8") as report:
-            report.write("\\n".join(
+            report.write("\n".join(
                 github_summary_lines(code, limit, saved_total, diagnosis)
-            ) + "\\n")
+            ) + "\n")
     if diagnosis["eligible_count"] == 0:
         print("AUTO COVERAGE STOPPED: " + diagnosis["message"], flush=True)
     print(json.dumps({"auto_generation_summary": summary}, ensure_ascii=False), flush=True)
