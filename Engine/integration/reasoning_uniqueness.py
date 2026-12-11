@@ -35,10 +35,15 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
         else:
             seen.setdefault(key, row["id"])
     instructions = (
-        "Review mathematical/logical problem-structure equivalence. Compare NEW to EXISTING "
-        "and NEW to NEW. Differences only in numbers, setting, wording, names, units or options "
-        "are duplicates if givens-to-unknown relation and essential reasoning are the same. "
-        "Shared concept alone is not duplication. Flag uncertain matches. "
+        "Review exam-question duplication within one Master subtopic. Compare NEW to EXISTING "
+        "and NEW to NEW. A shared equation, concept or broad pattern is NOT sufficient to reject. "
+        "Reject only exact or superficial copies with the same full givens-to-unknown task "
+        "and required reasoning, where names/numbers/settings/wording alone changed. "
+        "Allow useful academic practice variants when assumptions, unknown, constraints, "
+        "representation, reasoning sequence or multi-step inference differ substantively. "
+        "Changing units alone is not enough. Compare the actual work a student must do. "
+        "When uncertain, do not label it a confirmed duplicate; downstream correctness "
+        "and catalog-relevance validators remain mandatory. "
         "Return ONLY JSON object with 'duplicates': array of objects with string "
         "'new_id', 'matches_id', 'reason'. Each pair must involve a new question."
     )
