@@ -21,15 +21,28 @@ def verify_questions(client, questions, subject, chapter, subtopic, model="gpt-5
         "first principles, independently of its provided answer and explanation. "
         "Check arithmetic/algebra, interpretation, option uniqueness, answer-key "
         "correctness, and whether the explanation supports the answer. "
+        "Critically verify the physical and mathematical assumptions: units, geometry, "
+        "boundary conditions, idealizations, constitutive laws, and whether the "
+        "stated assumptions are consistent with the formula and solution. "
+        "For example, a quantity varying across a section cannot be called uniform "
+        "without a justified approximation. Reject unsupported causal implications, "
+        "unqualified predictions and generalizations that do not follow uniquely "
+        "from the givens; especially where real-world behavior depends on material "
+        "or conditions not stated. Do not infer unstated data or silently repair "
+        "the problem. Require exactly one defensible answer, not merely the "
+        "plausibility of the marked choice. "
         "Do not assume the supplied key is correct. If ambiguous, unanswerable, "
-        "or uncertain, mark fail. Academic context: "
+        "physically inconsistent, overclaimed, or uncertain, mark fail. Academic context: "
         + json.dumps({"subject": subject, "chapter": chapter, "subtopic": subtopic})
         + "\nQuestions: " + json.dumps(payload, ensure_ascii=False)
         + "\nReturn ONLY a JSON array with exactly one item per input question, "
         "in order. Each item must contain verdict ('pass' or 'fail'), "
         "computed_answer (string), and reason (string). "
         "Pass only when independently computed answer agrees with the keyed "
-        "option AND the explanation is mathematically consistent."
+        "option AND the explanation is mathematically and physically consistent, "
+        "all essential assumptions are justified, and the conclusions are supported "
+        "by the supplied evidence. If any assumption fails, verdict must be fail; "
+        "name the precise assumption or unjustified inference in reason."
     )
     response = client.responses.create(model=model, input=prompt)
     raw = response.output_text.strip()
