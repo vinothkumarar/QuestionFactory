@@ -74,8 +74,8 @@ def numeric_only_sibling(target, choices, covered):
         text = str(value or "").casefold()
         # Strip only literal numeric quantities, leaving all variable names,
         # algebraic operators and textual qualifiers intact.
-        text = re.sub(r"(?<![a-z])[-+]?\\d+(?:[.,]\\d+)?(?:e[-+]?\\d+)?", "#", text)
-        return re.sub(r"\\s+", " ", text).strip()
+        text = re.sub(r"(?<![a-z])[-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?", "#", text)
+        return re.sub(r"\s+", " ", text).strip()
 
     if not target.get("qp_id") or not target.get("unknown") or not target.get("givens"):
         return False
