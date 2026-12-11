@@ -20,4 +20,4 @@ jobs:
       - name: Validate Python syntax
         run: python -m compileall -q catalog_generator Engine/integration/master_syllabus_pilot.py
       - name: Catalog provenance regression tests (no API calls)
-        run: python -m unittest catalog_generator.test_catalog_selection catalog_generator.test_auto_session_runner catalog_generator.test_candidate_format -v
+        run: python -m unittest catalog_generator.test_catalog_selection catalog_generator.test_auto_session_runner catalog_generator.test_candidate_format catalog_generator.test_coverage_diagnostics -v
