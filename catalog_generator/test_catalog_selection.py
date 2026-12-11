@@ -1,7 +1,7 @@
 """No-network, no-credit checks for catalog guidance and dry-run wiring."""
 import unittest
 from unittest.mock import patch
-from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity, assess_saturation
+from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity, assess_saturation, numeric_only_sibling
 
 class CatalogSelectionTests(unittest.TestCase):
     def setUp(self):
@@ -199,6 +199,34 @@ class CatalogSelectionTests(unittest.TestCase):
         self.assertEqual(result["rejected_indices"], [])
         self.assertIn("shared equation", client.responses.prompt)
         self.assertIn("superficial copies", client.responses.prompt)
+
+    def test_skip_only_numerical_clone_of_saved_possibility(self):
+        options = [
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P1","difficulty":"S2",
+             "givens":"Mass1 = 5 kg, Mass2 = 10 kg, Distance = 2 m",
+             "unknown":"Gravitational force"},
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P2","difficulty":"S2",
+             "givens":"Mass1 = 1000 kg, Mass2 = 500 kg, Distance = 10 m",
+             "unknown":"Gravitational force"},
+            {"concept_id":"C1","qp_id":"QP1","archetype_ids":["A1"],
+             "possibility_id":"P3","difficulty":"S2",
+             "givens":"Mass1 = 5 kg, Mass2 = 10 kg, Distance changes after force measurement",
+             "unknown":"Ratio of forces"}]
+        self.assertTrue(numeric_only_sibling(options[1],options,{"P1":1}))
+        self.assertFalse(numeric_only_sibling(options[2],options,{"P1":1}))
+        guide={"subtopic_code":"TEST_ST","difficulty":"S2","possibilities":options}
+        self.assertEqual([v["possibility_id"] for v in select_targets(guide,3,{"P1":1})],["P3"])
+        from catalog_generator.auto_generation import remaining_by_level
+        self.assertEqual(remaining_by_level(guide,{"P1":1},{})["S2"],["P3"])
+
+    def test_numeric_clone_not_blocked_before_first_question(self):
+        options=[{"qp_id":"QP1","possibility_id":"P1","difficulty":"S2",
+                  "unknown":"Field strength","givens":"Mass = 5 kg, Distance = 2 m"},
+                 {"qp_id":"QP1","possibility_id":"P2","difficulty":"S2",
+                  "unknown":"Field strength","givens":"Mass = 8 kg, Distance = 3 m"}]
+        self.assertFalse(numeric_only_sibling(options[1],options,{}))
 
 if __name__ == "__main__":
     unittest.main()
