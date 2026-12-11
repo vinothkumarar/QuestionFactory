@@ -7,9 +7,12 @@ import json
 import re
 
 
-def verify_questions(client, questions, subject, chapter, subtopic, model="gpt-5"):
+def verify_questions(client, questions, subject, chapter, subtopic, model="gpt-5", requested_difficulty=None):
     if not questions:
         raise ValueError("Cannot review an empty question batch")
+    if requested_difficulty is not None and requested_difficulty not in ("S1", "S2", "S3", "S4"):
+        raise ValueError("Requested difficulty must be S1-S4")
+
     payload = [
         {key: q[key] for key in (
             "question_text", "option_a", "option_b", "option_c", "option_d",
@@ -35,6 +38,20 @@ def verify_questions(client, questions, subject, chapter, subtopic, model="gpt-5
         "physically inconsistent, overclaimed, or uncertain, mark fail. Academic context: "
         + json.dumps({"subject": subject, "chapter": chapter, "subtopic": subtopic})
         + "\nQuestions: " + json.dumps(payload, ensure_ascii=False)
+        + ((
+            "\nAlso INDEPENDENTLY assess the actual reasoning difficulty rather than "
+            "accepting the requested label. Requested level: " + requested_difficulty
+            + ". Use S1 for direct single-inference application; S2 for standard linked "
+            "steps; S3 for substantial advanced multi-step synthesis; S4 for non-routine "
+            "insight or demanding integration. A long calculation, different numbers, "
+            "new physical setting or impressive terminology alone do not establish S3/S4. "
+            "For EACH question return assessed_difficulty (S1/S2/S3/S4), "
+            "difficulty_reason (specific evidence about the reasoning required), and "
+            "reasoning_depth (direct/linked/multistep/nonroutine). "
+            "Judge the actual problem and its worked solution, not the apparent intention. "
+            "Do not automatically elevate formula substitution to S3 or S4. "
+            "The requested difficulty is an acceptance threshold, not a clue to the answer."
+        ) if requested_difficulty else "")
         + "\nReturn ONLY a JSON array with exactly one item per input question, "
         "in order. Each item must contain verdict ('pass' or 'fail'), "
         "computed_answer (string), and reason (string). "
@@ -60,4 +77,26 @@ def verify_questions(client, questions, subject, chapter, subtopic, model="gpt-5
             raise RuntimeError(f"Independent review reasoning {i} is missing")
         if item["verdict"] != "pass":
             raise RuntimeError(f"Independent review rejected question {i}: {item['reason']}")
+        if requested_difficulty:
+            assessed = item.get("assessed_difficulty")
+            depth = item.get("reasoning_depth")
+            justification = item.get("difficulty_reason")
+            if (assessed not in ("S1", "S2", "S3", "S4")
+                    or depth not in ("direct", "linked", "multistep", "nonroutine")
+                    or not isinstance(justification, str) or not justification.strip()):
+                raise RuntimeError(f"Independent review returned incomplete difficulty assessment for question {i}")
+            # A high requested label needs corresponding evidence. Retain the
+            # candidate in the existing rejected queue rather than quietly
+            # relabel it or spending credits on a separate review call.
+            minimum_depth = {
+                "S1": ("direct", "linked", "multistep", "nonroutine"),
+                "S2": ("linked", "multistep", "nonroutine"),
+                "S3": ("multistep", "nonroutine"),
+                "S4": ("nonroutine",),
+            }[requested_difficulty]
+            if assessed != requested_difficulty or depth not in minimum_depth:
+                raise RuntimeError(
+                    f"Difficulty mismatch on question {i}: requested {requested_difficulty}, "
+                    f"reviewer assessed {assessed} ({depth}): {justification[:250]}"
+                )
     return results

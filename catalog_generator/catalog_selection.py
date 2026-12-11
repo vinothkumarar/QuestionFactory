@@ -81,17 +81,27 @@ def numeric_only_sibling(target, choices, covered):
         return False
     target_givens = skeleton(target["givens"])
     target_unknown = skeleton(target["unknown"])
+    target_steps = skeleton(target.get("reasoning_steps"))
     for peer in choices:
         if (peer.get("possibility_id") == target.get("possibility_id")
                 or peer.get("qp_id") != target.get("qp_id")
                 or peer.get("difficulty") != target.get("difficulty")
                 or not covered.get(peer.get("possibility_id"), 0)):
             continue
-        if (peer.get("unknown") and peer.get("givens")
-                and skeleton(peer["unknown"]) == target_unknown
-                and skeleton(peer["givens"]) == target_givens
-                and str(peer["givens"]).casefold() != str(target["givens"]).casefold()):
-            return True
+        if not (peer.get("unknown") and peer.get("givens")):
+            continue
+        if (skeleton(peer["unknown"]) != target_unknown
+                or skeleton(peer["givens"]) != target_givens):
+            continue
+        peer_steps = skeleton(peer.get("reasoning_steps"))
+        # Distinct described inference is left for academic review, not
+        # deterministically blocked as a numeric clone.
+        if target_steps and peer_steps and target_steps != peer_steps:
+            continue
+        # Also catch duplicated catalog records with identical givens:
+        # the previous condition required their raw text to differ.
+        # This flags a review candidate; it never deletes its source.
+        return True
     return False
 
 

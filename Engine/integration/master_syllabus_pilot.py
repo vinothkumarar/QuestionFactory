@@ -323,7 +323,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
                     verify_questions(client,[q],subj["subject_name"],ch["chapter_name"],
-                        st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"))
+                        st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"),
+                        requested_difficulty=level)
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
                     retain_rejected(q,"answer_invalid",str(exc),attempt,candidate_locations[id(q)])
