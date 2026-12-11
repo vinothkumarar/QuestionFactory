@@ -197,7 +197,7 @@ class CatalogSelectionTests(unittest.TestCase):
             [{"question_text":"Calculate gravitational attraction of two point masses at a distance."}])
         self.assertEqual(result["rejected_indices"], [])
         self.assertIn("shared equation", client.responses.prompt)
-        self.assertIn("superficial copies", client.responses.prompt)
+        self.assertIn("superficial copy", client.responses.prompt)
 
     def test_skip_only_numerical_clone_of_saved_possibility(self):
         options = [
