@@ -8,9 +8,14 @@ import re
 
 
 def question_skeleton(value):
-    """Normalize wording and replace numerical values without losing Unicode."""
-    value = re.sub(r"\d+(?:[.,]\d+)*", "#", value.casefold())
-    return " ".join(re.findall(r"[^\W_]+|#", value, flags=re.UNICODE))
+    """Normalize harmless typography while preserving all substantive numbers.
+
+    Numeric values are part of a question's identity. Erasing them caused
+    legitimate numerical practice variants to be rejected deterministically.
+    """
+    value = str(value).casefold()
+    value = re.sub(r"[^\\w\\d]+", " ", value, flags=re.UNICODE)
+    return " ".join(value.split())
 
 
 def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk_size=40):
@@ -29,7 +34,7 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
             raise RuntimeError("Empty normalized question")
         if key in seen and row["id"].startswith("new_"):
             rejected.add(int(row["id"].split("_")[1]))
-            reason="Identical normalized structure: " + row["id"] + " vs " + seen[key]
+            reason="Identical normalized full question (numbers preserved): " + row["id"] + " vs " + seen[key]
             reasons.append(reason)
             reason_by_index.setdefault(int(row["id"].split("_")[1]),reason)
         else:
@@ -37,11 +42,15 @@ def find_reasoning_duplicates(client, candidates, existing, model="gpt-5", chunk
     instructions = (
         "Review exam-question duplication within one Master subtopic. Compare NEW to EXISTING "
         "and NEW to NEW. A shared equation, concept or broad pattern is NOT sufficient to reject. "
-        "Reject only exact or superficial copies with the same full givens-to-unknown task "
-        "and required reasoning, where names/numbers/settings/wording alone changed. "
-        "Allow useful academic practice variants when assumptions, unknown, constraints, "
-        "representation, reasoning sequence or multi-step inference differ substantively. "
-        "Changing units alone is not enough. Compare the actual work a student must do. "
+        "Reject exact or near-exact copies keeping substantive givens, unknown and answer, "
+        "even if names, settings or wording changed. Numerical parameters are substantive "
+        "givens: changed numerical inputs and a genuinely recalculated correct answer "
+        "can be a useful practice variant even with the same formula or reasoning. "
+        "Do not reject solely for using the same law, same category, or numerical "
+        "method. But changing only units, prose, names or location without changing "
+        "the underlying calculation and answer is a superficial copy. Evaluate actual "
+        "numbers, requested unknown, function parameters, solution and answer; "
+        "verify academic correctness separately. "
         "When uncertain, do not label it a confirmed duplicate; downstream correctness "
         "and catalog-relevance validators remain mandatory. "
         "Return ONLY JSON object with 'duplicates': array of objects with string "
