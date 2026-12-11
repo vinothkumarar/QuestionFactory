@@ -60,6 +60,41 @@ def build_catalog_guidance(subtopic_code, difficulty="S1"):
         "possibilities": choices,
     }
 
+def numeric_only_sibling(target, choices, covered):
+    """Conservatively flag a numeric-only duplicate of an already-covered QP sibling.
+
+    This is NOT academic saturation and does not mutate a catalog. Only identical
+    givens STRUCTURE and unknown within the same QP/difficulty are blocked.
+    New unknowns, different givens structures and independent reasoning tasks
+    remain eligible. Ambiguous cases are left for downstream academic checks.
+    """
+    def skeleton(value):
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False, sort_keys=True)
+        text = str(value or "").casefold()
+        # Strip only literal numeric quantities, leaving all variable names,
+        # algebraic operators and textual qualifiers intact.
+        text = re.sub(r"(?<![a-z])[-+]?\\d+(?:[.,]\\d+)?(?:e[-+]?\\d+)?", "#", text)
+        return re.sub(r"\\s+", " ", text).strip()
+
+    if not target.get("qp_id") or not target.get("unknown") or not target.get("givens"):
+        return False
+    target_givens = skeleton(target["givens"])
+    target_unknown = skeleton(target["unknown"])
+    for peer in choices:
+        if (peer.get("possibility_id") == target.get("possibility_id")
+                or peer.get("qp_id") != target.get("qp_id")
+                or peer.get("difficulty") != target.get("difficulty")
+                or not covered.get(peer.get("possibility_id"), 0)):
+            continue
+        if (peer.get("unknown") and peer.get("givens")
+                and skeleton(peer["unknown"]) == target_unknown
+                and skeleton(peer["givens"]) == target_givens
+                and str(peer["givens"]).casefold() != str(target["givens"]).casefold()):
+            return True
+    return False
+
+
 def prompt_suffix(guidance):
     return "\nSAVED CATALOG GUIDANCE (do not regenerate catalog):\n" + json.dumps(guidance, ensure_ascii=False)
 
@@ -185,7 +220,8 @@ def select_targets(guidance, count, saved_counts=None):
     # Limit a batch to one sibling from each QP to control duplication/credits.
     # The other sibling may become eligible on a later batch after fresh
     # coverage, independent correctness and uniqueness checks.
-    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0]
+    uncovered=[p for p in choices if counts.get(p["possibility_id"],0)==0
+               and not numeric_only_sibling(p, guidance["possibilities"], counts)]
     selected=[]
     selected_qps=set()
     for p in uncovered:
