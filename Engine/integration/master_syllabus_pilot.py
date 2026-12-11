@@ -419,7 +419,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "correct_option":answer_key,"answer":q["answer"],"explanation":q["explanation"],
             "concept_tested":q["concept_tested"],"question_archetype":q["question_archetype"],
             "difficulty":level_to_db[level],"set_no":1,"question_type":"Single Correct","source_type":"AI",
-            "status":"draft","is_verified":False})
+            "status":"active","is_verified":False})
 
     print(json.dumps({"question_dup_hold":rejected_hold}),flush=True)
     print(json.dumps({"unique_validated":len(records),"requested":count,
@@ -457,12 +457,12 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "catalog_archetype_id":catalog_provenance[r["question_code"]]["catalog_archetype_id"],
                 "catalog_possibility_id":catalog_provenance[r["question_code"]]["catalog_possibility_id"],
                 "catalog_semantic_review":catalog_provenance[r["question_code"]]["catalog_semantic_review"],
-                "review_status":"AI validated candidate; not academically verified"
+                "review_status":"AI reviewed and activated; human academic verification not claimed"
             } for r in records]
         }
         report_file.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"catalog_report_written":str(report_file),"question_count":len(records)}),flush=True)
-    # Structural validation is not mathematical proof; drafts require review.
+    # All required independent AI and quality checks passed: activate immediately.\n    # is_verified stays false because human academic verification has not occurred.
     if os.environ.get("DRY_RUN","false").lower() in ("1","true","yes"):
         print(json.dumps({"result":"validated_dry_run","metrics":metrics,"count":len(records),"requested":count,"pending":count-len(records),"master_subtopic":code,"question_codes":[q["question_code"] for q in records]}))
         return
@@ -514,7 +514,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "accepted":len(records),"saved":len(inserted),"failed":len(save_failures),
             "failures":save_failures
         }}),flush=True)
-        print(json.dumps({"result":"catalog_drafts_partially_inserted" if save_failures else "catalog_drafts_inserted","metrics":metrics,
+        print(json.dumps({"result":"catalog_questions_partially_activated" if save_failures else "catalog_questions_activated","metrics":metrics,
              "count":len(inserted),"requested":count,"pending":count-len(inserted), "save_failures":save_failures,
              "master_subtopic":code,"ids":[q["id"] for q in inserted],
              "possibility_ids":[q["possibility_id"] for q in inserted]}),flush=True)
