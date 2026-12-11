@@ -17,6 +17,8 @@ from catalog_generator.catalog_selection import (
     numeric_only_sibling,
 )
 
+from catalog_generator.coverage_diagnostics import explain_coverage, github_summary_lines
+
 LEVELS = ("S1", "S2", "S3", "S4")
 REPORT_DIR = Path("catalog_generator_auto_reports")
 
@@ -57,7 +59,7 @@ def main():
     batches = []
     skipped_review = set()
     failed_this_run = set()
-    # Coverage is queried again after every batch, so previously saved paths
+    # Credit-free preflight lets users know BEFORE any generation calls if\n    # coverage is blocked or already complete.\n    preflight = explain_coverage(guidance, load_saved_catalog_coverage(code),\n                                 load_possibility_progress(code))\n    print(json.dumps({"auto_coverage_preflight": preflight}, ensure_ascii=False), flush=True)\n    if preflight["eligible_count"] == 0:\n        print("AUTO COVERAGE STOPPED: " + preflight["message"], flush=True)\n    # Coverage is queried again after every batch, so previously saved paths
     # cannot accidentally be reused in later batches.
     for level in LEVELS:
         while saved_total < limit:
@@ -113,15 +115,29 @@ def main():
     skipped_review.update(pid for pid,row in final_progress.items()
                           if row.get("coverage_status") == "review_required")
     remaining = remaining_by_level(guidance, after, final_progress)
+    diagnosis = explain_coverage(guidance, after, final_progress,
+                                 failed_ids=failed_this_run)
     summary = {"subtopic_code": code, "requested_max": limit,
                "newly_covered": saved_total, "batches": batches,
                "review_required_skipped": len(skipped_review),
                "failed_targets_deferred_this_run": len(failed_this_run),
                "uncovered_by_difficulty": {k: len(v) for k,v in remaining.items()},
+               "coverage_decision": diagnosis["status"],
+               "user_message": diagnosis["message"],
+               "eligibility_breakdown": diagnosis,
                "note": "Coverage complete is not evidence of saturation."}
     (REPORT_DIR / "auto_summary.json").write_text(
-        json.dumps(summary, indent=2), encoding="utf-8")
-    print(json.dumps({"auto_generation_summary": summary}), flush=True)
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Visible on the GitHub Actions run page even when zero questions are generated.
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step_summary:
+        with open(step_summary, "a", encoding="utf-8") as report:
+            report.write("\\n".join(
+                github_summary_lines(code, limit, saved_total, diagnosis)
+            ) + "\\n")
+    if diagnosis["eligible_count"] == 0:
+        print("AUTO COVERAGE STOPPED: " + diagnosis["message"], flush=True)
+    print(json.dumps({"auto_generation_summary": summary}, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
