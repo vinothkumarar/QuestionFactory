@@ -257,7 +257,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "reasoning or switching paths. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
         print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
-        response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-5"),input=generation_prompt)
+        response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-6.1-sol"),input=generation_prompt)
         print(json.dumps({"progress":"generation_response_received","attempt":attempt,"response_id":response.id}),flush=True)
         raw=response.output_text.strip()
         if raw.startswith("```"):
@@ -306,7 +306,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             comparison_bank=existing+[{"question_text":q["question_text"]} for q in accepted_questions]
             print(json.dumps({"progress":"duplicate_review_started","attempt":attempt,"candidates":len(structurally_valid)}),flush=True)
             decision=find_reasoning_duplicates(client,structurally_valid,comparison_bank,
-                            model=os.environ.get("REVIEW_MODEL","gpt-5"))
+                            model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
             rejected=set(decision["rejected_indices"])
             print(json.dumps({"progress":"duplicate_review_completed","attempt":attempt,"rejected":len(rejected)}),flush=True)
             for rejected_index in rejected:
@@ -323,7 +323,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
                     verify_questions(client,[q],subj["subject_name"],ch["chapter_name"],
-                        st["subtopic_name"],model=os.environ.get("REVIEW_MODEL","gpt-5"))
+                        st["subtopic_name"],model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
                     retain_rejected(q,"answer_invalid",str(exc),attempt,candidate_locations[id(q)])
@@ -333,7 +333,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                     try:
                         q["_catalog_semantic_review"]=verify_target_semantics(
                             client,q,q["_catalog_target"],
-                            model=os.environ.get("REVIEW_MODEL","gpt-5"))
+                            model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
                         retain_rejected(q,"less_relevant",str(exc),attempt,candidate_locations[id(q)])

@@ -101,7 +101,7 @@ def reconcile(code, maximum=25):
             "possibility_id (string or null), reason (concrete short explanation).")
         payload={"subtopic_code":code,"subtopic":st[0]["subtopic_name"],
             "question":{k:v for k,v in q.items() if k!="id"},"eligible_possibilities":paths}
-        result=client.responses.create(model=os.environ.get("REVIEW_MODEL","gpt-5"),
+        result=client.responses.create(model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")),
             input=prompt+"\n"+json.dumps(payload,ensure_ascii=False)+"\nReturn JSON only.")
         raw=result.output_text.strip()
         if raw.startswith("```"):raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
@@ -122,7 +122,7 @@ def reconcile(code, maximum=25):
             "archetype_id":match["archetype_id"] if match else None,
             "possibility_id":match["possibility_id"] if match else None,
             "review":{"method":"independent_reasoning_alignment",
-                      "model":os.environ.get("REVIEW_MODEL","gpt-5"),"academic_certified":False}}
+                      "model":(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")),"academic_certified":False}}
         request("question_cire_reconciliation",{"on_conflict":"question_id"},method="POST",
             payload=record,prefer="resolution=merge-duplicates,return=representation")
         stats[status]+=1

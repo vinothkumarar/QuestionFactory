@@ -1,0 +1,26 @@
+name: Catalog Model Safety Offline Tests
+on:
+  pull_request:
+    paths:
+      - 'catalog_generator/model_preflight.py'
+      - 'catalog_generator/test_model_preflight.py'
+      - 'catalog_generator/auto_generation.py'
+      - 'catalog_generator/reconcile_existing_questions.py'
+      - 'Engine/integration/master_syllabus_pilot.py'
+      - '.github/workflows/examhub-catalog-generator.yml'
+      - '.github/workflows/catalog-model-safety-tests.yml'
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile Question Factory change set
+        run: |
+          python -m compileall -q catalog_generator/model_preflight.py catalog_generator/test_model_preflight.py catalog_generator/auto_generation.py catalog_generator/reconcile_existing_questions.py Engine/integration/master_syllabus_pilot.py
+      - name: Run credit-free model preflight and AUTO failure regression tests
+        run: python -m unittest catalog_generator.test_model_preflight catalog_generator.test_catalog_selection -v
