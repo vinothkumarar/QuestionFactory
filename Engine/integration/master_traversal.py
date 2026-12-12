@@ -44,7 +44,7 @@ def main():
     subtopics=[]
     page=0
     while True:
-     batch=get("subtopics","select=id&chapter_id=eq."+chapter_id+"&order=code.asc&limit=1000&offset="+str(page))
+     batch=get("master_active_subtopics","select=id&chapter_id=eq."+chapter_id+"&order=code.asc&limit=1000&offset="+str(page))
      subtopics.extend(batch)
      if len(batch)<1000:break
      page+=1000
@@ -88,7 +88,7 @@ def main():
   # Check chapter remainder before dispatch; avoids treating end-of-chapter as failure.
   ids=get("chapters","select=id&code=eq."+urllib.parse.quote(chapter,safe="")+"&limit=2")
   if len(ids)!=1:raise RuntimeError("Ambiguous chapter code")
-  remaining=get("subtopics","select=id&chapter_id=eq."+urllib.parse.quote(str(ids[0]["id"]),safe="")+
+  remaining=get("master_active_subtopics","select=id&chapter_id=eq."+urllib.parse.quote(str(ids[0]["id"]),safe="")+
                 "&order=code.asc&offset="+str(offset)+"&limit="+str(limit))
   if not remaining:
    if offset!=chapter_sizes[chapter]:raise RuntimeError("Unexpected empty subtopic page")
