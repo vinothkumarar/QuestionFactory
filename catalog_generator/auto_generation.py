@@ -71,7 +71,7 @@ def main():
                          if pid not in failed_this_run]
             if not remaining:
                 break
-            batch_size = min(5, limit - saved_total, len(remaining))
+            batch_size = min(1 if level == "S4" else 5, limit - saved_total, len(remaining))
             env = {**os.environ,
                    "QUESTION_DIFFICULTY": level,
                    "QUESTION_COUNT": str(batch_size),
@@ -79,7 +79,8 @@ def main():
                    "CATALOG_LIVE_ENABLED": "true",
                    "CATALOG_BATCH_ID": str(len(batches)+1),
                    "CATALOG_AUTO_SKIP_REVIEW": "true",
-                   "CATALOG_AUTO_EXCLUDE_IDS": json.dumps(sorted(failed_this_run))}
+                   "CATALOG_AUTO_EXCLUDE_IDS": json.dumps(sorted(failed_this_run)),
+                   "OPENAI_TIMEOUT_SECONDS": str(max(180, int(float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "90"))))) if level == "S4" else os.environ.get("OPENAI_TIMEOUT_SECONDS", "90")}
             print(json.dumps({"auto_batch_start": {
                 "subtopic": code, "difficulty": level,
                 "requested": batch_size, "remaining_level_paths": len(remaining)}}), flush=True)
@@ -128,6 +129,15 @@ def main():
                "note": "Coverage complete is not evidence of saturation."}
     (REPORT_DIR / "auto_summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    if failed_this_run:
+        diagnosis = {**diagnosis, "status": "generation_failed_retryable",
+                     "message": f"API or pipeline generation failed for {len(failed_this_run)} uncovered possibility(s). Previously saved questions remain intact; retry only uncovered paths in a new run.",
+                     "retryable_possibility_ids": sorted(failed_this_run)}
+        summary["coverage_decision"] = diagnosis["status"]
+        summary["user_message"] = diagnosis["message"]
+        summary["eligibility_breakdown"] = diagnosis
+        (REPORT_DIR / "auto_summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     # Visible on the GitHub Actions run page even when zero questions are generated.
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
@@ -135,7 +145,7 @@ def main():
             report.write("\n".join(
                 github_summary_lines(code, limit, saved_total, diagnosis)
             ) + "\n")
-    if diagnosis["eligible_count"] == 0:
+    if diagnosis["eligible_count"] == 0 and not failed_this_run:
         print("AUTO COVERAGE STOPPED: " + diagnosis["message"], flush=True)
     print(json.dumps({"auto_generation_summary": summary}, ensure_ascii=False), flush=True)
     # The coordinator completing its loop does not mean questions were saved.
