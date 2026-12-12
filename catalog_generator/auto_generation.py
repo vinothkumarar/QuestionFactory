@@ -53,6 +53,9 @@ def main():
     limit = int(os.environ.get("QUESTION_COUNT", "5"))
     if not 1 <= limit <= 20:
         raise ValueError("Automatic catalog generation target must be 1-20")
+    only_level = os.environ.get("CATALOG_ONLY_LEVEL", "").strip().upper()
+    if only_level and only_level not in LEVELS:
+        raise ValueError("CATALOG_ONLY_LEVEL must be S1, S2, S3 or S4")
     guidance = build_catalog_guidance(code, "S1")
     REPORT_DIR.mkdir(exist_ok=True)
     saved_total = 0
@@ -62,6 +65,8 @@ def main():
     # Credit-free preflight lets users know BEFORE any generation calls if\n    # coverage is blocked or already complete.\n    preflight = explain_coverage(guidance, load_saved_catalog_coverage(code),\n                                 load_possibility_progress(code))\n    print(json.dumps({"auto_coverage_preflight": preflight}, ensure_ascii=False), flush=True)\n    if preflight["eligible_count"] == 0:\n        print("AUTO COVERAGE STOPPED: " + preflight["message"], flush=True)\n    # Coverage is queried again after every batch, so previously saved paths
     # cannot accidentally be reused in later batches.
     for level in LEVELS:
+        if only_level and level != only_level:
+            continue
         while saved_total < limit:
             before = load_saved_catalog_coverage(code)
             progress = load_possibility_progress(code)
