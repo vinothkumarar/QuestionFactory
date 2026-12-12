@@ -44,7 +44,7 @@ def main():
                     "S4":"non-routine expert reasoning with a genuinely demanding insight"}
     if generation_mode=="practice" and os.environ.get("CATALOG_GUIDED","false").lower() not in ("1","true","yes"):
         raise ValueError("Practice-depth requires catalog-guided provenance")
-    if not 1<=count<=20 or not re.fullmatch(r"[A-Za-z0-9_]+",code):
+    if not 1<=count<=20 or not re.fullmatch(r"[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+",code):
         raise ValueError("Invalid pilot inputs")
     # Validate legacy JWT role without exposing the secret.
     if key.count(".")==2:
@@ -68,7 +68,7 @@ def main():
             raise RuntimeError("Master lookup failed for "+table+" ("+column+")")
         return rows[0]
     # Explicit FK traversal avoids fragile nested REST embedding.
-    st=get_one("subtopics","code",code,"id,code,subtopic_name,chapter_id")
+    st=get_one("master_active_subtopics","code",code,"id,code,subtopic_name,chapter_id")
     ch=get_one("chapters","id",st["chapter_id"],"id,code,chapter_name,unit_id")
     unit=get_one("units","id",ch["unit_id"],"id,code,unit_name,subject_id")
     try:

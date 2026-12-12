@@ -16,7 +16,7 @@ from Engine.catalog.archetype_catalog.archetype_catalog_generator import Archety
 
 def main():
     code = os.environ.get("MASTER_SUBTOPIC_CODE", "A1_CH1_ST1")
-    if not re.fullmatch("[A-Za-z0-9_]+", code):
+    if not re.fullmatch(r"[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+", code):
         raise ValueError("Invalid canonical subtopic code")
     base = os.environ["SUPABASE_URL"].rstrip("/")
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -28,7 +28,7 @@ def main():
         if len(rows) != 1:
             raise RuntimeError("Canonical master lookup failed: " + table)
         return rows[0]
-    st = one("subtopics", "code", code, "id,subtopic_name,chapter_id")
+    st = one("master_active_subtopics", "code", code, "id,subtopic_name,chapter_id")
     ch = one("chapters", "id", st["chapter_id"], "chapter_name,unit_id")
     unit = one("units", "id", ch["unit_id"], "unit_name,subject_id")
     subj = one("subjects", "id", unit["subject_id"], "subject_name")

@@ -10,7 +10,7 @@ import re
 import urllib.parse
 import urllib.request
 
-CODE = re.compile(r"^[A-Z][A-Z0-9_]{2,59}$")
+CODE = re.compile(r"^[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+$")
 
 def load_active_catalog(subtopic_code, *, url=None, key=None):
     code = str(subtopic_code).strip().upper()
@@ -20,6 +20,20 @@ def load_active_catalog(subtopic_code, *, url=None, key=None):
     key = key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url.startswith("https://") or not key:
         raise RuntimeError("Server-side Supabase configuration missing")
+    # Fail before loading a catalog or spending AI credits if the Master
+    # subtopic was archived into the unmatched holding area.
+    active_query = urllib.parse.urlencode({
+        "select": "id", "code": "eq." + code, "limit": "2",
+    })
+    active_request = urllib.request.Request(
+        url + "/rest/v1/master_active_subtopics?" + active_query,
+        headers={"apikey": key, "Authorization": "Bearer " + key,
+                 "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(active_request, timeout=20) as response:
+        active_rows = json.load(response)
+    if len(active_rows) != 1:
+        raise ValueError("Master subtopic is unmatched, inactive or ambiguous; generation blocked")
     query = urllib.parse.urlencode({
         "select": "subtopic_code,concept_count,qp_count,archetype_count,possibility_count,catalog",
         "subtopic_code": "eq." + code,

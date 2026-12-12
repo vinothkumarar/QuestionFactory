@@ -1,0 +1,27 @@
+name: Active Master Subtopic Gate Offline Tests
+on:
+  pull_request:
+    paths:
+      - 'catalog_generator/catalog_reader.py'
+      - 'catalog_generator/test_active_master_gate.py'
+      - 'Engine/integration/master_syllabus_pilot.py'
+      - 'Engine/integration/master_syllabus_bulk.py'
+      - 'Engine/integration/master_catalog_pipeline.py'
+      - 'Engine/integration/master_traversal.py'
+      - '.github/workflows/active-master-generation-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile updated Question Factory entry points
+        run: |
+          python -m compileall -q catalog_generator/catalog_reader.py Engine/integration/master_syllabus_pilot.py Engine/integration/master_syllabus_bulk.py Engine/integration/master_catalog_pipeline.py Engine/integration/master_traversal.py
+      - name: Confirm no-credit Master-only catalog selection
+        run: python -m unittest catalog_generator.test_active_master_gate -v
