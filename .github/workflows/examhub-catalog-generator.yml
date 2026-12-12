@@ -53,6 +53,7 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run }}
       CATALOG_GUIDED: 'true'
       CATALOG_GENERATION_MODE: ${{ inputs.generation_mode }}
+      CATALOG_ONLY_LEVEL: ${{ inputs.difficulty == 'S4' && inputs.generation_mode == 'coverage' && 'S4' || '' }}
       CATALOG_LIVE_ENABLED: ${{ inputs.dry_run == false && (inputs.difficulty == 'AUTO' || fromJSON(inputs.count) <= 5) }}
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +93,7 @@ jobs:
           RECONCILE_MAX_QUESTIONS: '100'
       - name: Run existing validation pipeline with eligible saved catalog guidance
         run: |
-          if [ "$QUESTION_DIFFICULTY" = 'AUTO' ]; then
+          if [ "$QUESTION_DIFFICULTY" = 'AUTO' ] || { [ "$QUESTION_DIFFICULTY" = 'S4' ] && [ "$CATALOG_GENERATION_MODE" = 'coverage' ]; }; then
             python -m catalog_generator.auto_generation
           else
             python -m Engine.integration.master_syllabus_pilot
