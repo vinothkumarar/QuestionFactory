@@ -138,6 +138,11 @@ def main():
     if diagnosis["eligible_count"] == 0:
         print("AUTO COVERAGE STOPPED: " + diagnosis["message"], flush=True)
     print(json.dumps({"auto_generation_summary": summary}, ensure_ascii=False), flush=True)
+    # The coordinator completing its loop does not mean questions were saved.
+    # Make GitHub fail on a failed child process; preserve detailed reports.
+    if any(batch["exit_code"] != 0 for batch in batches):
+        print("AUTO GENERATION FAILED: one or more question generation batches failed; see report.", file=sys.stderr, flush=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
