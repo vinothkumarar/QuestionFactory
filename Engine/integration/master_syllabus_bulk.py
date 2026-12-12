@@ -38,7 +38,7 @@ def main():
     chapters = get("chapters?code=eq." + urllib.parse.quote(chapter, safe="") + "&select=id,code")
     if len(chapters) != 1:
         raise RuntimeError("Chapter not uniquely found in Master Syllabus")
-    query = ("subtopics?chapter_id=eq." + chapters[0]["id"] +
+    query = ("master_active_subtopics?chapter_id=eq." + chapters[0]["id"] +
              "&select=id,code,subtopic_name&order=code.asc")
     if all_subtopics:
         subtopics = []
