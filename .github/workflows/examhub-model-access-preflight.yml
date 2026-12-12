@@ -1,0 +1,27 @@
+name: ExamHub Model Access Preflight (No Generation)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'catalog_generator/model_preflight.py'
+      - '.github/workflows/examhub-model-access-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  model-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL && vars.OPENAI_MODEL != 'gpt-5' && vars.OPENAI_MODEL || 'gpt-6.1-sol' }}
+      REVIEW_MODEL: ${{ vars.REVIEW_MODEL && vars.REVIEW_MODEL != 'gpt-5' && vars.REVIEW_MODEL || vars.OPENAI_MODEL && vars.OPENAI_MODEL != 'gpt-5' && vars.OPENAI_MODEL || 'gpt-6.1-sol' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install OpenAI Python SDK
+        run: python -m pip install 'openai>=1,<3'
+      - name: Verify model access using only GET /v1/models
+        run: python -m catalog_generator.model_preflight
