@@ -252,7 +252,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "and choose a numerically or conceptually different task with independently "
                 "verified calculations. Never reuse the exact same masses and separation "
                 "or just restate the same answer in numerical form. "
-                "If a target cannot produce a valid question within the saved CIRE scope, "
+                "Do not introduce auxiliary thermodynamic models, equilibrium corrections, "\n                "new variables, extra measurement inference, or multi-stage inverse problems "\n                "unless explicitly required by the assigned possibility. "\n                "Extra complexity does NOT increase S4 relevance. "\n                "The decisive inference chain must match the supplied reasoning_steps; "\n                "change substantive givens, not the required unknown or core solution path. "\n                "Before returning, remove any question steps outside the assigned target. "\n                "If a target cannot produce a valid question within the saved CIRE scope, "
                 "return a clearly invalid candidate for that target rather than fabricating "
                 "reasoning or switching paths. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
@@ -337,6 +337,12 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
                         retain_rejected(q,"less_relevant",str(exc),attempt,candidate_locations[id(q)])
+                        previously_rejected.append({"question_text":q["question_text"][:600],
+                                                    "reason":str(exc)[:400],
+                                                    "target_possibility_id":q["_catalog_target"]["possibility_id"]})
+                        feedback = ("\nPrevious academic catalog-relevance rejection: "
+                                    +str(exc)[:400]
+                                    +"\nFor the next attempt strictly follow the target givens, unknown and reasoning_steps; remove unrelated extra inferences.")
                         print(json.dumps({"catalog_rejected":i,"reason":str(exc)[:250]}),flush=True)
                         continue
                 accepted_questions.append(q)
