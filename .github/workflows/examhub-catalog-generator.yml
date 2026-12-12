@@ -42,7 +42,9 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5' }}
+      # Ignore a stale repository variable pinned to the retired model.
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL && vars.OPENAI_MODEL != 'gpt-5' && vars.OPENAI_MODEL || 'gpt-6.1-sol' }}
+      REVIEW_MODEL: ${{ vars.REVIEW_MODEL && vars.REVIEW_MODEL != 'gpt-5' && vars.REVIEW_MODEL || vars.OPENAI_MODEL && vars.OPENAI_MODEL != 'gpt-5' && vars.OPENAI_MODEL || 'gpt-6.1-sol' }}
       OPENAI_TIMEOUT_SECONDS: '90'
       PYTHONUNBUFFERED: '1'
       MASTER_SUBTOPIC_CODE: ${{ inputs.subtopic_code }}
@@ -82,6 +84,8 @@ jobs:
           test "$QUESTION_COUNT" -le 20
           if [ "$QUESTION_DIFFICULTY" != 'AUTO' ]; then test "$QUESTION_COUNT" -le 5; fi
           test "$CATALOG_LIVE_ENABLED" = 'true'
+      - name: Check model access before paid generation or reconciliation (no tokens)
+        run: python -m catalog_generator.model_preflight
       - name: Reconcile legacy questions with CIRE before generating (bounded AI review)
         run: python -m catalog_generator.reconcile_existing_questions
         env:
