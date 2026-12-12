@@ -441,7 +441,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "catalog_qp_id":q["catalog_qp_id"],
                 "catalog_archetype_id":q["catalog_archetype_id"],
                 "catalog_possibility_id":q["catalog_possibility_id"],
-                "catalog_semantic_review":q["_catalog_semantic_review"]
+                "catalog_semantic_review":{**q["_catalog_semantic_review"], "source":"GitHub_QuestionFactory"}
             }
         records.append({"question_code":model.question_code,
             "subject_id":subj["id"],"unit_id":unit["id"],"chapter_id":ch["id"],"subtopic_id":st["id"],
