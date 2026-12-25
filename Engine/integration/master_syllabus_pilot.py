@@ -25,6 +25,7 @@ from Engine.integration.independent_answer_review import verify_questions
 from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
 from catalog_generator.candidate_format import normalize_reasoning_metadata, missing_or_invalid_fields, option_errors
 from catalog_generator.answer_option_balance import balance_answer_position
+from catalog_generator.catalog_reader import open_read_with_retry
 
 def main():
     base=os.environ["SUPABASE_URL"].rstrip("/")
@@ -57,7 +58,8 @@ def main():
     def api(path,method="GET",payload=None):
         req=urllib.request.Request(base+"/rest/v1/"+path,headers={**headers,**({"Prefer":"return=representation"} if method=="POST" else {})},data=None if payload is None else json.dumps(payload).encode(),method=method)
         try:
-            with urllib.request.urlopen(req,timeout=45) as resp:
+            opener = open_read_with_retry if method == "GET" else urllib.request.urlopen
+            with opener(req,timeout=45) as resp:
                 return json.loads(resp.read() or b"[]")
         except urllib.error.HTTPError as exc:
             detail=exc.read().decode("utf-8",errors="replace")[:1200]
@@ -220,6 +222,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
+    if catalog_guided:
+        max_attempts=min(max_attempts,3)
     accepted_questions=[]
     accepted_candidate_history=[]
     metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"catalog_rejected":0,"validator_rejected":0,"attempts":0}
@@ -259,6 +263,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "The decisive inference chain must match the supplied reasoning_steps; "
                 "change substantive givens, not the required unknown or core solution path. "
                 "Before returning, remove any question steps outside the assigned target. "
+                "Explicitly state academically necessary assumptions (e.g. ideal-gas behavior where used); do not add unrelated models. "
                 "If a target cannot produce a valid question within the saved CIRE scope, "
                 "return a clearly invalid candidate for that target rather than fabricating "
                 "reasoning or switching paths. TARGETS: "
@@ -269,10 +274,15 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         raw=response.output_text.strip()
         if raw.startswith("```"):
             raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
-        candidates=json.loads(raw)
         metrics["attempts"]+=1
+        try:
+            candidates=json.loads(raw)
+        except json.JSONDecodeError:
+            candidates=None
         if not isinstance(candidates,list) or len(candidates)!=needed:
-            raise RuntimeError("Wrong question count")
+            print(json.dumps({"candidate_format_batch_rejected":attempt,"reason":"Invalid JSON or wrong question count"}),flush=True)
+            feedback="\nReturn only a valid JSON array with exactly the required number of questions."
+            continue
         metrics["generated_candidates"]+=len(candidates)
         structurally_valid=[]
         candidate_locations={id(q):index for index,q in enumerate(candidates) if isinstance(q,dict)}
@@ -548,6 +558,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
              "count":len(inserted),"requested":count,"pending":count-len(inserted), "save_failures":save_failures,
              "master_subtopic":code,"ids":[q["id"] for q in inserted],
              "possibility_ids":[q["possibility_id"] for q in inserted]}),flush=True)
+        if save_failures:
+            raise RuntimeError("Atomic save failure; inspect persistence report before retrying")
         return
     inserted=api("questions","POST",records)
     if len(inserted)!=len(records):

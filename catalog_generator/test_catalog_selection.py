@@ -352,5 +352,62 @@ class CatalogSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Generation mode"):
             select_targets(guidance,1,{},generation_mode="unknown")
 
+class GenerationRecoveryTests(unittest.TestCase):
+    def test_read_only_retry(self):
+        import urllib.request
+        import urllib.error
+        from catalog_generator.catalog_reader import open_read_with_retry
+        request=urllib.request.Request("https://example.invalid")
+        with patch("urllib.request.urlopen",side_effect=[urllib.error.HTTPError(request.full_url,502,"temporary",{},None),urllib.error.URLError("temporary"),"ok"]) as read, patch("time.sleep"):
+            self.assertEqual(open_read_with_retry(request),"ok")
+            self.assertEqual(read.call_count,3)
+        with patch("urllib.request.urlopen") as read:
+            with self.assertRaises(ValueError):
+                open_read_with_retry(urllib.request.Request(request.full_url,method="POST"))
+            read.assert_not_called()
+
+    def test_retry_exhausted_path_does_not_block_sibling(self):
+        from catalog_generator.auto_generation import remaining_by_level
+        guidance={"possibilities":[
+            {"concept_id":"C","qp_id":"Q","archetype_ids":["A"],"possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C","qp_id":"Q","archetype_ids":["A"],"possibility_id":"P2","difficulty":"S1"}]}
+        self.assertEqual(remaining_by_level(guidance,{},excluded={"P1"})["S1"],["P2"])
+
+    def test_auto_continues_zero_then_partial_and_stops_on_critical(self):
+        import json, os, tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from catalog_generator import auto_generation as auto
+        guidance={"possibilities":[
+            {"concept_id":"C","qp_id":"Q","archetype_ids":["A"],"possibility_id":"P1","difficulty":"S1"},
+            {"concept_id":"C","qp_id":"Q","archetype_ids":["A"],"possibility_id":"P2","difficulty":"S1"},
+            {"concept_id":"C","qp_id":"R","archetype_ids":["A"],"possibility_id":"P3","difficulty":"S2"},
+            {"concept_id":"C","qp_id":"S","archetype_ids":["A"],"possibility_id":"P4","difficulty":"S3"}]}
+        for critical in (False,True):
+            covered={}; seen=[]
+            def child(*args,env,**kwargs):
+                selected=json.loads(env["CATALOG_AUTO_INCLUDE_IDS"])
+                seen.extend(selected)
+                self.assertEqual(env["UNIQUENESS_MAX_ATTEMPTS"],"3")
+                if selected==["P2"]:
+                    covered["P2"]=1
+                Path("catalog_generator_run_report.json").write_text(json.dumps({"persistence":{"failed":0}}))
+                return SimpleNamespace(returncode=1 if critical and selected==["P3"] else 0)
+            cwd=os.getcwd()
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    os.chdir(tmp)
+                    with patch.dict(os.environ,{"MASTER_SUBTOPIC_CODE":"P1_CH1_ST1","QUESTION_COUNT":"4","CATALOG_ONLY_LEVEL":""}), patch.object(auto,"build_catalog_guidance",return_value=guidance), patch.object(auto,"load_saved_catalog_coverage",side_effect=lambda code:dict(covered)), patch.object(auto,"load_possibility_progress",return_value={}), patch.object(auto,"explain_coverage",return_value={"eligible_count":4,"message":"test","status":"eligible"}), patch.object(auto.subprocess,"run",side_effect=child):
+                        if critical:
+                            with self.assertRaises(SystemExit):
+                                auto.main()
+                        else:
+                            auto.main()
+                    summary=json.loads((auto.REPORT_DIR/"auto_summary.json").read_text())
+                    self.assertEqual(summary["newly_covered"],1)
+                    self.assertEqual(seen,["P1","P2","P3"] if critical else ["P1","P2","P3","P4"])
+                finally:
+                    os.chdir(cwd)
+
 if __name__ == "__main__":
     unittest.main()

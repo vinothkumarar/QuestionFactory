@@ -9,7 +9,7 @@ import os
 import urllib.parse
 import urllib.request
 from collections import Counter
-from catalog_generator.catalog_reader import load_active_catalog
+from catalog_generator.catalog_reader import load_active_catalog, open_read_with_retry
 
 def build_catalog_guidance(subtopic_code, difficulty="S1"):
     if difficulty not in {"S1", "S2", "S3", "S4"}:
@@ -108,7 +108,7 @@ def _rest_rows(table, subtopic_code, *, url=None, key=None, fields="*"):
                                     "limit":"1000","offset":str(page*1000)})
         request=urllib.request.Request(url+"/rest/v1/"+table+"?"+query,
                        headers={"apikey":key,"Authorization":"Bearer "+key})
-        with urllib.request.urlopen(request,timeout=30) as response:
+        with open_read_with_retry(request,timeout=30) as response:
             rows=json.load(response)
         if not isinstance(rows,list):
             raise RuntimeError("Invalid CIRE coverage response")
@@ -131,14 +131,14 @@ def assert_legacy_reconciled(subtopic_code, *, url=None, key=None):
     key=key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY","")
     q=urllib.parse.urlencode({"select":"id","code":"eq."+str(subtopic_code),"limit":"1"})
     req=urllib.request.Request(url+"/rest/v1/subtopics?"+q,headers={"apikey":key,"Authorization":"Bearer "+key})
-    with urllib.request.urlopen(req,timeout=30) as resp:
+    with open_read_with_retry(req,timeout=30) as resp:
         st=json.load(resp)
     if len(st)!=1: raise RuntimeError("Master subtopic missing")
     qids=set()
     for page in range(100):
         q=urllib.parse.urlencode({"select":"id","subtopic_id":"eq."+st[0]["id"],"limit":1000,"offset":page*1000})
         req=urllib.request.Request(url+"/rest/v1/questions?"+q,headers={"apikey":key,"Authorization":"Bearer "+key})
-        with urllib.request.urlopen(req,timeout=30) as resp: rows=json.load(resp)
+        with open_read_with_retry(req,timeout=30) as resp: rows=json.load(resp)
         qids.update(r["id"] for r in rows)
         if len(rows)<1000:break
     mapped={r["question_id"] for r in _rest_rows("question_catalog_provenance",subtopic_code,url=url,key=key,fields="question_id")}
@@ -219,6 +219,9 @@ def select_targets(guidance, count, saved_counts=None, *, generation_mode="cover
     if os.environ.get("CATALOG_AUTO_EXCLUDE_IDS"):
         excluded=set(json.loads(os.environ["CATALOG_AUTO_EXCLUDE_IDS"]))
         choices=[p for p in choices if p["possibility_id"] not in excluded]
+    if os.environ.get("CATALOG_AUTO_INCLUDE_IDS"):
+        included=set(json.loads(os.environ["CATALOG_AUTO_INCLUDE_IDS"]))
+        choices=[p for p in choices if p["possibility_id"] in included]
     if generation_mode=="coverage" and assess_saturation(guidance,counts)["status"]=="saturated":
         raise ValueError("Subtopic difficulty explicitly marked SATURATED with evidence")
     # Coverage discovers missing paths; practice deepens already represented paths.

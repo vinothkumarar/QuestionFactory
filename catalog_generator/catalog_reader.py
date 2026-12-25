@@ -9,6 +9,24 @@ import os
 import re
 import urllib.parse
 import urllib.request
+import urllib.error
+import time
+
+def open_read_with_retry(request, *, timeout=20):
+    """Bounded retries for read-only REST calls; never replay a write."""
+    if request.get_method() != "GET":
+        raise ValueError("Read retry only supports GET")
+    for attempt in range(1, 4):
+        try:
+            return urllib.request.urlopen(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 3:
+                raise
+            exc.close()
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 3:
+                raise
+        time.sleep(2 ** attempt)
 
 CODE = re.compile(r"^[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+$")
 
@@ -30,7 +48,7 @@ def load_active_catalog(subtopic_code, *, url=None, key=None):
         headers={"apikey": key, "Authorization": "Bearer " + key,
                  "Accept": "application/json"},
     )
-    with urllib.request.urlopen(active_request, timeout=20) as response:
+    with open_read_with_retry(active_request, timeout=20) as response:
         active_rows = json.load(response)
     if len(active_rows) != 1:
         raise ValueError("Master subtopic is unmatched, inactive or ambiguous; generation blocked")
@@ -44,7 +62,7 @@ def load_active_catalog(subtopic_code, *, url=None, key=None):
         headers={"apikey": key, "Authorization": "Bearer " + key,
                  "Accept": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as response:
+    with open_read_with_retry(req, timeout=20) as response:
         rows = json.load(response)
     if not rows:
         raise LookupError("Catalog not found")
