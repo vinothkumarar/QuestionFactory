@@ -1,0 +1,54 @@
+name: ExamHub Generator Offline Validation
+on:
+  push:
+    paths:
+      - 'catalog_generator/**'
+      - 'Engine/**'
+      - '.github/workflows/examhub-catalog-generator.yml'
+      - '.github/workflows/examhub-generator-ci.yml'
+  pull_request:
+    paths:
+      - 'catalog_generator/**'
+      - 'Engine/**'
+      - '.github/workflows/examhub-catalog-generator.yml'
+      - '.github/workflows/examhub-generator-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-validation:
+    name: Generator offline validation (no AI calls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENAI_API_KEY: ''
+      SUPABASE_URL: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+      MASTER_SUBTOPIC_CODE: P10_CH1_ST4
+      QUESTION_COUNT: '6'
+      QUESTION_DIFFICULTY: AUTO
+      CATALOG_GUIDED: 'true'
+      CATALOG_LIVE_ENABLED: 'true'
+      CATALOG_GENERATION_MODE: coverage
+      CATALOG_ONLY_LEVEL: ''
+      DRY_RUN: 'false'
+      OPENAI_TIMEOUT_SECONDS: '90'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Confirm production credentials are not present
+        run: |
+          test -z "$OPENAI_API_KEY"
+          test -z "$SUPABASE_URL"
+          test -z "$SUPABASE_SERVICE_ROLE_KEY"
+      - name: Install existing OpenAI SDK (no API calls)
+        run: python -m pip install 'openai>=1,<3'
+      - name: Verify generator syntax
+        run: python -m py_compile Engine/integration/master_syllabus_pilot.py catalog_generator/reconcile_existing_questions.py catalog_generator/catalog_selection.py catalog_generator/auto_generation.py catalog_generator/catalog_reader.py
+      - name: Offline catalog and recovery tests with GitHub summary environment
+        run: python -m unittest catalog_generator.test_catalog_selection
