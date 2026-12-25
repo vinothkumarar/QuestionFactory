@@ -397,7 +397,7 @@ class GenerationRecoveryTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 try:
                     os.chdir(tmp)
-                    with patch.dict(os.environ,{"MASTER_SUBTOPIC_CODE":"P1_CH1_ST1","QUESTION_COUNT":"4","CATALOG_ONLY_LEVEL":""}), patch.object(auto,"build_catalog_guidance",return_value=guidance), patch.object(auto,"load_saved_catalog_coverage",side_effect=lambda code:dict(covered)), patch.object(auto,"load_possibility_progress",return_value={}), patch.object(auto,"explain_coverage",return_value={"eligible_count":4,"message":"test","status":"eligible"}), patch.object(auto.subprocess,"run",side_effect=child):
+                    with patch.dict(os.environ,{"MASTER_SUBTOPIC_CODE":"P1_CH1_ST1","QUESTION_COUNT":"4","CATALOG_ONLY_LEVEL":"","GITHUB_STEP_SUMMARY":str(Path(tmp)/"step_summary.md")}), patch.object(auto,"build_catalog_guidance",return_value=guidance), patch.object(auto,"load_saved_catalog_coverage",side_effect=lambda code:dict(covered)), patch.object(auto,"load_possibility_progress",return_value={}), patch.object(auto.subprocess,"run",side_effect=child):
                         if critical:
                             with self.assertRaises(SystemExit):
                                 auto.main()
@@ -405,6 +405,10 @@ class GenerationRecoveryTests(unittest.TestCase):
                             auto.main()
                     summary=json.loads((auto.REPORT_DIR/"auto_summary.json").read_text())
                     self.assertEqual(summary["newly_covered"],1)
+                    self.assertEqual(summary["coverage_decision"],"generation_failed_retryable" if critical else "completed_with_exceptions")
+                    step_summary=(Path(tmp)/"step_summary.md").read_text()
+                    self.assertIn("New reasoning paths covered in this run: 1",step_summary)
+                    self.assertIn("generation failed this run",step_summary)
                     self.assertEqual(seen,["P1","P2","P3"] if critical else ["P1","P2","P3","P4"])
                 finally:
                     os.chdir(cwd)
