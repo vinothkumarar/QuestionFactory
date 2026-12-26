@@ -177,7 +177,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
 """
     if biology:
         prompt = prompt.replace("one mathematically correct option", "one biologically correct or best option").replace("a clear worked explanation", "a concise biologically accurate explanation")
-        prompt += "\n" + " BIOLOGY / NEET academic profile (apply only to Biology; this overrides generic mathematical examples, not the quality requirements): use the exact canonical subtopic and established NCERT Class XI/XII syllabus-level biology, without pretending a textbook passage has been fetched or verified. S1: factual recall, terminology, direct identification or direct concept; S2: compare, classify, connect structure/function or explain a standard mechanism; S3: evaluate multiple statements, interpret defined data, sequence mechanisms, apply inheritance or synthesize related facts; S4: genuinely demanding inference from in-scope evidence, unfamiliar but syllabus-level scenarios, complex mechanism or genetic reasoning. Difficulty depends on reasoning, not length, number of statements or format. Search for meaningful direct MCQ, statement evaluation, assertion/reason, matching, sequence, fill/incorrect selection, and appropriate diagram/data interpretation patterns, only where academically justified. All assessed answers must remain four-option single-best-choice. Do not force numerical calculations, artificial S4, or advanced university knowledge. Distinguish biological facts, conditions and exceptions precisely; no invented facts or purported NCERT quotes. For a genuinely image-dependent possibility, record it as a separate coverage gap needing a verified visual asset; do not manufacture a text-only surrogate or reference a missing figure. Preserve text-only graph/table interpretations when all required data are given explicitly." + "\nGenerate a question only if fully answerable with its text and options. No references to unseen figures, diagrams, charts or images. For matching and sequences give all labelled items and unique permutations as the four options; for assertion/reason give the conventional four truth/explanation choices. For multi-statement items explicitly identify which statements are correct and why in the explanation. Do not assume a format automatically makes a question more difficult.\n"
+        prompt += "\n" + " BIOLOGY / NEET academic profile (apply only to Biology; this overrides generic mathematical examples, not the quality requirements): use the exact canonical subtopic and established NCERT Class XI/XII syllabus-level biology, without pretending a textbook passage has been fetched or verified. S1: factual recall, terminology, direct identification or direct concept; S2: compare, classify, connect structure/function or explain a standard mechanism; S3: evaluate multiple statements, interpret defined data, sequence mechanisms, apply inheritance or synthesize related facts; S4: genuinely demanding inference from in-scope evidence, unfamiliar but syllabus-level scenarios, complex mechanism or genetic reasoning. Difficulty depends on reasoning, not length, number of statements or format. Search for meaningful direct MCQ, statement evaluation, assertion/reason, matching, sequence, fill/incorrect selection, and appropriate diagram/data interpretation patterns, only where academically justified. All assessed answers must remain four-option single-best-choice. Do not force numerical calculations, artificial S4, or advanced university knowledge. Distinguish biological facts, conditions and exceptions precisely; no invented facts or purported NCERT quotes. For a genuinely image-dependent possibility, record it as a separate coverage gap needing a verified visual asset; do not manufacture a text-only surrogate or reference a missing figure. Preserve text-only graph/table interpretations when all required data are given explicitly. Biology quality gate: never describe growth or reproduction as universal defining properties of individual living organisms; distinguish dormancy, sterility, external accretion, cell-free metabolic reactions and host-dependent acellular viruses. Do not confuse individual response with inherited evolutionary adaptation. For heart conduction, P wave is atrial depolarization; PR interval includes atrial-to-ventricular conduction and AV nodal delay, not AV delay alone; use supplied simplified physiological assumptions, avoid clinical ECG diagnoses, multi-lead analysis, pharmacology or unsupported escape-rhythm predictions. For genetics, state complete dominance, independent assortment where relevant, equal segregation and random fertilisation, and distinguish filial generations from generic offspring. S4 may use inverse inference, conditional probability, constrained scenarios or evidence integration within the named ST; never import linkage, pedigrees, epistasis or clinical material belonging to sibling STs merely to create S4. Check semantic sibling overlap, not just literal matching; keep directly assessed biological reasoning within the ST. If no defensible S4 exists, explicitly record not justified instead of requiring it. Never convert an image-dependent task into a misleading text-only one; verified original diagram templates must be linked and independently checked before publication." + "\nGenerate a question only if fully answerable with its text and options. No references to unseen figures, diagrams, charts or images. For matching and sequences give all labelled items and unique permutations as the four options; for assertion/reason give the conventional four truth/explanation choices. For multi-statement items explicitly identify which statements are correct and why in the explanation. Do not assume a format automatically makes a question more difficult.\n"
     catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
     if catalog_guided:
         from catalog_generator.catalog_selection import (
@@ -225,6 +225,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                           "generation_mode":generation_mode,
                           "catalog_possibilities": len(guidance["possibilities"]),
                           "subtopic": code}), flush=True)
+    if biology:
+        from Engine.integration.biology_visual_templates import candidate as biology_visual_candidate, review_payload as biology_visual_review, upload as biology_visual_upload
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
@@ -276,17 +278,29 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 +json.dumps(numbered,ensure_ascii=False))
         if biology:
             generation_prompt += "\nBiology-specific override: numerical-practice, physical masses, gas-law and thermodynamic examples above apply only if biologically relevant. Follow the assigned biology path and verify exact terminology, exceptions, mechanisms and inheritance assumptions. Do not generate a question referencing an unseen visual.\n"
-        print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
-        response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-6.1-sol"),input=generation_prompt)
-        print(json.dumps({"progress":"generation_response_received","attempt":attempt,"response_id":response.id}),flush=True)
-        raw=response.output_text.strip()
-        if raw.startswith("```"):
-            raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
-        metrics["attempts"]+=1
-        try:
-            candidates=json.loads(raw)
-        except json.JSONDecodeError:
-            candidates=None
+        visual_candidates = [biology_visual_candidate(t) for _,t in pending_targets] if biology and catalog_guided and generation_mode=="coverage" else []
+        if visual_candidates and all(visual_candidates):
+            candidates = visual_candidates
+            metrics["attempts"]+=1
+            print(json.dumps({"progress":"verified_biology_visual_template","requested":needed}),flush=True)
+        else:
+            print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
+            response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-6.1-sol"),input=generation_prompt)
+            print(json.dumps({"progress":"generation_response_received","attempt":attempt,"response_id":response.id}),flush=True)
+            raw=response.output_text.strip()
+            if raw.startswith("```"):
+                raw=re.sub(r"^```(?:json)?\s*|\s*```$","",raw)
+            metrics["attempts"]+=1
+            try:
+                candidates=json.loads(raw)
+            except json.JSONDecodeError:
+                candidates=None
+        if biology and isinstance(candidates,list) and len(candidates)==needed:
+            for ix,candidate in enumerate(candidates):
+                if visual_candidates and visual_candidates[ix] is not None:
+                    candidates[ix]=visual_candidates[ix]
+                elif isinstance(candidate,dict):
+                    candidate.pop("_biology_visual",None)
         if not isinstance(candidates,list) or len(candidates)!=needed:
             print(json.dumps({"candidate_format_batch_rejected":attempt,"reason":"Invalid JSON or wrong question count"}),flush=True)
             feedback="\nReturn only a valid JSON array with exactly the required number of questions."
@@ -313,7 +327,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 retain_rejected(q,"format_invalid","; ".join(errors),attempt,candidate_index)
                 previously_rejected.append({"question_text":q["question_text"],"reason":"; ".join(errors)})
                 continue
-            if biology:
+            if biology and not q.get("_biology_visual"):
                 visual_text = str(q.get("question_text", ""))
                 if re.search(r"\b(?:given|following|above|below|shown|accompanying)\s+(?:labelled\s+|labeled\s+)?(?:figure|diagram|image|illustration|photograph|graph)\b|\b(?:figure|diagram|image|graph)\s+(?:shown|above|below|given)\b|\b(?:in|from)\s+the\s+(?:figure|diagram|image|graph)\b", visual_text, re.IGNORECASE):
                     retain_rejected(q,"format_invalid","Visual asset required but not attached; image-dependent question cannot be activated",attempt,candidate_index)
@@ -352,7 +366,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 # Independent mathematical verification of each survivor.
                 print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
-                    verify_questions(client,[q],subj["subject_name"],ch["chapter_name"],
+                    verify_questions(client,[biology_visual_review(q) if biology else q],subj["subject_name"],ch["chapter_name"],
                         st["subtopic_name"],model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
@@ -362,7 +376,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 if catalog_guided:
                     try:
                         q["_catalog_semantic_review"]=verify_target_semantics(
-                            client,q,q["_catalog_target"],
+                            client,biology_visual_review(q) if biology else q,q["_catalog_target"],
                             model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
@@ -473,6 +487,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "concept_tested":q["concept_tested"],"question_archetype":q["question_archetype"],
             "difficulty":level_to_db[level],"set_no":1,"question_type":"Single Correct","source_type":"AI",
             "status":"active","is_verified":False})
+        if biology and q.get("_biology_visual"):
+            records[-1]["_biology_visual"]=True
 
     print(json.dumps({"question_dup_hold":rejected_hold}),flush=True)
     print(json.dumps({"unique_validated":len(records),"requested":count,
@@ -539,8 +555,15 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         for record in records:
             provenance={"subtopic_code":code, **catalog_provenance[record["question_code"]]}
             try:
-                result=api("rpc/save_catalog_question_atomic","POST",{
-                    "p_question":record,"p_provenance":provenance
+                payload=dict(record)
+                visual=biology and payload.pop("_biology_visual",False)
+                if visual:
+                    payload["question_image_url"]=biology_visual_upload(base,key)
+                    payload["image_required"]=True
+                    payload["has_diagram"]=True
+                save_rpc="rpc/save_biology_visual_question_atomic" if visual else "rpc/save_catalog_question_atomic"
+                result=api(save_rpc,"POST",{
+                    "p_question":payload,"p_provenance":provenance
                 })
                 if not isinstance(result,dict) or result.get("saved") is not True or not result.get("id"):
                     raise RuntimeError("Invalid atomic save response")
