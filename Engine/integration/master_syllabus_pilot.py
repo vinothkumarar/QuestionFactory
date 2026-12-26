@@ -238,6 +238,9 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
     if catalog_guided:
         max_attempts=min(max_attempts,3)
+        if generation_mode=="coverage" and pending_targets and all(visuals.registered(t) for _,t in pending_targets):
+            # Deterministic content cannot improve by repeating the same paid review.
+            max_attempts=1
     accepted_questions=[]
     accepted_candidate_history=[]
     metrics={"difficulty":level,"generated_candidates":0,"format_rejected":0,"duplicates_rejected":0,"answer_rejected":0,"catalog_rejected":0,"validator_rejected":0,"attempts":0}
