@@ -79,6 +79,9 @@ def main():
         raise RuntimeError("Subject inaccessible: verify GitHub SUPABASE_SERVICE_ROLE_KEY uses the real service_role/secret key for the SUPABASE_URL project. Do not change RLS.") from exc
     if not all([st["subtopic_name"],ch["chapter_name"],unit["unit_name"],subj["subject_name"]]):
         raise RuntimeError("Master syllabus names incomplete")
+    biology = str(subj["subject_name"]).strip().casefold() == "biology"
+    if biology:
+        level_guidance.update({"S1":"foundational biological fact, identification or direct concept","S2":"standard biological classification, comparison or mechanism","S3":"biological statement evaluation, data interpretation or application","S4":"non-routine syllabus-level biological reasoning and evidence synthesis"})
     print("MASTER VERIFIED:",subj["subject_name"],unit["code"],ch["code"],st["code"],flush=True)
     # Load the complete canonical-subtopic bank BEFORE generation.
     # This is the only duplicate-comparison scope, regardless of exam mappings.
@@ -172,6 +175,9 @@ is a superficial copy. Reject superficial copies; never fabricate reasoning. Pre
 Each must have exactly four distinct, plausible options, one mathematically correct option, an exact answer text matching that option, and a clear worked explanation. No duplicate questions. Do not include markdown.
 Return ONLY a JSON array of objects with keys question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D), answer, explanation, concept_tested, concept_definition, question_pattern, question_archetype, possibility_givens, possibility_unknown, possibility_reasoning_steps. Each field must be a nonempty string. For possibility_givens and possibility_reasoning_steps, if you accidentally produce structured JSON it will be normalized only when semantically safe. For the possibility fields describe the given information, target unknown and reasoning pathway. Avoid cosmetic variants. IMPORTANT: question_archetype must be one nonempty STRING, not a list.\nThe question_pattern must describe the actual givens-to-unknown relationship, not a generic label.
 """
+    if biology:
+        prompt = prompt.replace("one mathematically correct option", "one biologically correct or best option").replace("a clear worked explanation", "a concise biologically accurate explanation")
+        prompt += "\n" + " BIOLOGY / NEET academic profile (apply only to Biology; this overrides generic mathematical examples, not the quality requirements): use the exact canonical subtopic and established NCERT Class XI/XII syllabus-level biology, without pretending a textbook passage has been fetched or verified. S1: factual recall, terminology, direct identification or direct concept; S2: compare, classify, connect structure/function or explain a standard mechanism; S3: evaluate multiple statements, interpret defined data, sequence mechanisms, apply inheritance or synthesize related facts; S4: genuinely demanding inference from in-scope evidence, unfamiliar but syllabus-level scenarios, complex mechanism or genetic reasoning. Difficulty depends on reasoning, not length, number of statements or format. Search for meaningful direct MCQ, statement evaluation, assertion/reason, matching, sequence, fill/incorrect selection, and appropriate diagram/data interpretation patterns, only where academically justified. All assessed answers must remain four-option single-best-choice. Do not force numerical calculations, artificial S4, or advanced university knowledge. Distinguish biological facts, conditions and exceptions precisely; no invented facts or purported NCERT quotes. For a genuinely image-dependent possibility, record it as a separate coverage gap needing a verified visual asset; do not manufacture a text-only surrogate or reference a missing figure. Preserve text-only graph/table interpretations when all required data are given explicitly." + "\nGenerate a question only if fully answerable with its text and options. No references to unseen figures, diagrams, charts or images. For matching and sequences give all labelled items and unique permutations as the four options; for assertion/reason give the conventional four truth/explanation choices. For multi-statement items explicitly identify which statements are correct and why in the explanation. Do not assume a format automatically makes a question more difficult.\n"
     catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
     if catalog_guided:
         from catalog_generator.catalog_selection import (
@@ -268,6 +274,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 "return a clearly invalid candidate for that target rather than fabricating "
                 "reasoning or switching paths. TARGETS: "
                 +json.dumps(numbered,ensure_ascii=False))
+        if biology:
+            generation_prompt += "\nBiology-specific override: numerical-practice, physical masses, gas-law and thermodynamic examples above apply only if biologically relevant. Follow the assigned biology path and verify exact terminology, exceptions, mechanisms and inheritance assumptions. Do not generate a question referencing an unseen visual.\n"
         print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
         response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-6.1-sol"),input=generation_prompt)
         print(json.dumps({"progress":"generation_response_received","attempt":attempt,"response_id":response.id}),flush=True)
@@ -305,6 +313,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 retain_rejected(q,"format_invalid","; ".join(errors),attempt,candidate_index)
                 previously_rejected.append({"question_text":q["question_text"],"reason":"; ".join(errors)})
                 continue
+            if biology:
+                visual_text = str(q.get("question_text", ""))
+                if re.search(r"\b(?:given|following|above|below|shown|accompanying)\s+(?:labelled\s+|labeled\s+)?(?:figure|diagram|image|illustration|photograph|graph)\b|\b(?:figure|diagram|image|graph)\s+(?:shown|above|below|given)\b|\b(?:in|from)\s+the\s+(?:figure|diagram|image|graph)\b", visual_text, re.IGNORECASE):
+                    retain_rejected(q,"format_invalid","Visual asset required but not attached; image-dependent question cannot be activated",attempt,candidate_index)
+                    continue
             if catalog_guided:
                 slot,target=pending_targets[candidate_index]
                 if not check_target_identity(q,target):
