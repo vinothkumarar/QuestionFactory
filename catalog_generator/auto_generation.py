@@ -31,7 +31,12 @@ def remaining_by_level(guidance, covered, progress=None, excluded=None):
     # in this batch limits spend; a pending sibling cannot block unrelated
     # academic work under the same QP.
     used_qps = {level: set() for level in LEVELS}
-    for possibility in guidance["possibilities"]:
+    # Prefer the verified original diagram pathway when it is still eligible.
+    # All other pathways keep their existing order and validation rules.
+    possibilities = guidance["possibilities"]
+    if any(p.get("possibility_id") == "B5_CH2_ST3_C6_P1_P1" for p in possibilities):
+        possibilities = sorted(possibilities, key=lambda p: p.get("possibility_id") != "B5_CH2_ST3_C6_P1_P1")
+    for possibility in possibilities:
         level = possibility.get("difficulty")
         ids = possibility.get("archetype_ids") or []
         pid = possibility.get("possibility_id")
