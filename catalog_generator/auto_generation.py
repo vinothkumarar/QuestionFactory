@@ -142,7 +142,11 @@ def main():
                     or child_report.get("persistence", {}).get("failed", 0)):
                 critical_failure = True
                 break
-        if critical_failure:
+            # A one-question visual pilot must never silently substitute a text
+            # question or spend again if the deterministic template is rejected.
+            if limit == 1 and registered({"possibility_id":selected[0]}) and not newly_covered:
+                break
+        if critical_failure or (limit == 1 and batches and registered({"possibility_id":batches[-1]["selected_possibility_ids"][0]}) and not batches[-1]["newly_covered"]):
             break
     after = load_saved_catalog_coverage(code)
     final_progress = load_possibility_progress(code)
