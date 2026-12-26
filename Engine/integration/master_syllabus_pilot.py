@@ -226,7 +226,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                           "catalog_possibilities": len(guidance["possibilities"]),
                           "subtopic": code}), flush=True)
     if biology:
-        from Engine.integration.biology_visual_templates import candidate as biology_visual_candidate, review_payload as biology_visual_review, upload as biology_visual_upload
+        from Engine.integration.biology_visual_templates import candidate as biology_visual_candidate, review_payload as biology_visual_review, upload as biology_visual_upload, validate_bucket as biology_visual_validate_bucket
+    if biology and catalog_guided and generation_mode=="coverage" and any(biology_visual_candidate(t) for _,t in pending_targets):
+        # Read-only and before generation/review API calls, so unavailable
+        # infrastructure cannot consume credits on a visual we cannot save.
+        biology_visual_validate_bucket(base,key)
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
