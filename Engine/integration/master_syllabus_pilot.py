@@ -225,12 +225,14 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                           "generation_mode":generation_mode,
                           "catalog_possibilities": len(guidance["possibilities"]),
                           "subtopic": code}), flush=True)
-    if biology:
-        from Engine.integration.biology_visual_templates import candidate as biology_visual_candidate, review_payload as biology_visual_review, upload as biology_visual_upload, validate_bucket as biology_visual_validate_bucket
-    if biology and catalog_guided and generation_mode=="coverage" and any(biology_visual_candidate(t) for _,t in pending_targets):
+    from Engine.integration import visual_question_engine as visuals
+    if catalog_guided and generation_mode=="coverage" and any(visuals.registered(t) for _,t in pending_targets):
+        for _,t in pending_targets:
+            if visuals.registered(t):
+                visuals.candidate(t,subj["subject_name"])
         # Read-only and before generation/review API calls, so unavailable
         # infrastructure cannot consume credits on a visual we cannot save.
-        biology_visual_validate_bucket(base,key)
+        visuals.validate_bucket(base,key)
     max_attempts=int(os.environ.get("UNIQUENESS_MAX_ATTEMPTS","3"))
     if not 1<=max_attempts<=5:
         raise ValueError("UNIQUENESS_MAX_ATTEMPTS must be between 1 and 5")
@@ -282,11 +284,11 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 +json.dumps(numbered,ensure_ascii=False))
         if biology:
             generation_prompt += "\nBiology-specific override: numerical-practice, physical masses, gas-law and thermodynamic examples above apply only if biologically relevant. Follow the assigned biology path and verify exact terminology, exceptions, mechanisms and inheritance assumptions. Do not generate a question referencing an unseen visual.\n"
-        visual_candidates = [biology_visual_candidate(t) for _,t in pending_targets] if biology and catalog_guided and generation_mode=="coverage" else []
+        visual_candidates = [visuals.candidate(t,subj["subject_name"]) for _,t in pending_targets] if catalog_guided and generation_mode=="coverage" else []
         if visual_candidates and all(visual_candidates):
             candidates = visual_candidates
             metrics["attempts"]+=1
-            print(json.dumps({"progress":"verified_biology_visual_template","requested":needed}),flush=True)
+            print(json.dumps({"progress":"verified_registered_visual_template","requested":needed}),flush=True)
         else:
             print(json.dumps({"progress":"generation_request_started","attempt":attempt,"requested":needed,"accepted":len(accepted_questions),"remaining":count-len(accepted_questions)}),flush=True)
             response=client.responses.create(model=os.environ.get("OPENAI_MODEL","gpt-6.1-sol"),input=generation_prompt)
@@ -299,12 +301,13 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 candidates=json.loads(raw)
             except json.JSONDecodeError:
                 candidates=None
-        if biology and isinstance(candidates,list) and len(candidates)==needed:
+        if isinstance(candidates,list) and len(candidates)==needed:
             for ix,candidate in enumerate(candidates):
                 if visual_candidates and visual_candidates[ix] is not None:
                     candidates[ix]=visual_candidates[ix]
                 elif isinstance(candidate,dict):
                     candidate.pop("_biology_visual",None)
+                    candidate.pop("_visual_template",None)
         if not isinstance(candidates,list) or len(candidates)!=needed:
             print(json.dumps({"candidate_format_batch_rejected":attempt,"reason":"Invalid JSON or wrong question count"}),flush=True)
             feedback="\nReturn only a valid JSON array with exactly the required number of questions."
@@ -331,7 +334,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 retain_rejected(q,"format_invalid","; ".join(errors),attempt,candidate_index)
                 previously_rejected.append({"question_text":q["question_text"],"reason":"; ".join(errors)})
                 continue
-            if biology and not q.get("_biology_visual"):
+            if not visuals.marker(q):
                 visual_text = str(q.get("question_text", ""))
                 if re.search(r"\b(?:given|following|above|below|shown|accompanying)\s+(?:labelled\s+|labeled\s+)?(?:figure|diagram|image|illustration|photograph|graph)\b|\b(?:figure|diagram|image|graph)\s+(?:shown|above|below|given)\b|\b(?:in|from)\s+the\s+(?:figure|diagram|image|graph)\b", visual_text, re.IGNORECASE):
                     retain_rejected(q,"format_invalid","Visual asset required but not attached; image-dependent question cannot be activated",attempt,candidate_index)
@@ -370,7 +373,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 # Independent mathematical verification of each survivor.
                 print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
-                    verify_questions(client,[biology_visual_review(q) if biology else q],subj["subject_name"],ch["chapter_name"],
+                    verify_questions(client,[visuals.review_payload(q)],subj["subject_name"],ch["chapter_name"],
                         st["subtopic_name"],model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
@@ -380,7 +383,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 if catalog_guided:
                     try:
                         q["_catalog_semantic_review"]=verify_target_semantics(
-                            client,biology_visual_review(q) if biology else q,q["_catalog_target"],
+                            client,visuals.review_payload(q),q["_catalog_target"],
                             model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
                     except (ValueError,RuntimeError,KeyError) as exc:
                         metrics["catalog_rejected"]+=1
@@ -491,8 +494,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             "concept_tested":q["concept_tested"],"question_archetype":q["question_archetype"],
             "difficulty":level_to_db[level],"set_no":1,"question_type":"Single Correct","source_type":"AI",
             "status":"active","is_verified":False})
-        if biology and q.get("_biology_visual"):
-            records[-1]["_biology_visual"]=True
+        if visuals.marker(q):
+            records[-1]["_visual_template"]=visuals.marker(q)
 
     print(json.dumps({"question_dup_hold":rejected_hold}),flush=True)
     print(json.dumps({"unique_validated":len(records),"requested":count,
@@ -560,12 +563,12 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
             provenance={"subtopic_code":code, **catalog_provenance[record["question_code"]]}
             try:
                 payload=dict(record)
-                visual=biology and payload.pop("_biology_visual",False)
+                visual=payload.pop("_visual_template",None)
                 if visual:
-                    payload["question_image_url"]=biology_visual_upload(base,key)
+                    payload["question_image_url"]=visuals.upload(base,key,visual)
                     payload["image_required"]=True
                     payload["has_diagram"]=True
-                save_rpc="rpc/save_biology_visual_question_atomic" if visual else "rpc/save_catalog_question_atomic"
+                save_rpc=visuals.save_rpc(visual) if visual else "rpc/save_catalog_question_atomic"
                 result=api(save_rpc,"POST",{
                     "p_question":payload,"p_provenance":provenance
                 })
@@ -626,3 +629,4 @@ if __name__=="__main__":
     except Exception as ex:
         print("PILOT FAILED:",type(ex).__name__,str(ex),file=sys.stderr)
         sys.exit(1)
+
