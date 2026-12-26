@@ -19,32 +19,33 @@ def review_payload(q):
     out=deepcopy(q)
     out["question_text"]+="\n[Attached original visual; complete deterministic transcription for independent review: "+DESCRIPTION+"]"
     return out
+def _request(base,key,path,method="GET",data=None,extra=None,auth=True):
+    headers={"apikey":key,"Authorization":"Bearer "+key} if auth else {}
+    req=urllib.request.Request(base+path,data=data,method=method,headers={**headers,**(extra or {})})
+    with urllib.request.urlopen(req,timeout=35) as res:
+        return res.read()
+
+def validate_bucket(base,key):
+    """Read-only preflight: storage must be provisioned by an authorized admin."""
+    try:
+        bucket=json.loads(_request(base,key,"/storage/v1/bucket/"+BUCKET))
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Biology visual storage preflight failed (HTTP {e.code}); verify authorized bucket provisioning and access before retrying") from e
+    if not bucket.get("public") or bucket.get("id")!=BUCKET:
+        raise RuntimeError("Diagram bucket configuration is not compatible; do not alter it")
+    return bucket
+
 def upload(base,key):
     image=base64.b64decode(PNG_B64,validate=True)
     if hashlib.sha256(image).hexdigest()!=SHA256 or image[:8]!=b"\x89PNG\r\n\x1a\n":
         raise RuntimeError("Verified visual checksum failed")
-    headers={"apikey":key,"Authorization":"Bearer "+key}
-    def request(path,method="GET",data=None,extra=None,auth=True):
-        req=urllib.request.Request(base+path,data=data,method=method,headers={**(headers if auth else {}),**(extra or {})})
-        with urllib.request.urlopen(req,timeout=35) as res:
-            return res.read()
+    validate_bucket(base,key)
     try:
-        bucket=json.loads(request("/storage/v1/bucket/"+BUCKET))
-    except urllib.error.HTTPError as e:
-        if e.code!=404:raise
-        try:
-            request("/storage/v1/bucket","POST",json.dumps({"id":BUCKET,"name":BUCKET,"public":True,"file_size_limit":1048576,"allowed_mime_types":["image/png"]}).encode(),{"Content-Type":"application/json"})
-        except urllib.error.HTTPError as e2:
-            if e2.code not in (400,409):raise
-        bucket=json.loads(request("/storage/v1/bucket/"+BUCKET))
-    if not bucket.get("public") or bucket.get("id")!=BUCKET:
-        raise RuntimeError("Diagram bucket configuration is not compatible; do not alter it")
-    try:
-        request("/storage/v1/object/"+BUCKET+"/"+PATH,"POST",image,{"Content-Type":"image/png","x-upsert":"false"})
+        _request(base,key,"/storage/v1/object/"+BUCKET+"/"+PATH,"POST",image,{"Content-Type":"image/png","x-upsert":"false"})
     except urllib.error.HTTPError as e:
         if e.code not in (400,409):raise
     path="/storage/v1/object/public/"+BUCKET+"/"+PATH
-    returned=request(path,auth=False)
+    returned=_request(base,key,path,auth=False)
     if hashlib.sha256(returned).hexdigest()!=SHA256:
         raise RuntimeError("Public visual asset checksum mismatch")
     return base+path
