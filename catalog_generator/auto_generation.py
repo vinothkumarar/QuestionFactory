@@ -18,6 +18,7 @@ from catalog_generator.catalog_selection import (
 )
 
 from catalog_generator.coverage_diagnostics import explain_coverage, github_summary_lines
+from Engine.integration.visual_question_engine import registered
 
 LEVELS = ("S1", "S2", "S3", "S4")
 REPORT_DIR = Path("catalog_generator_auto_reports")
@@ -34,8 +35,8 @@ def remaining_by_level(guidance, covered, progress=None, excluded=None):
     # Prefer the verified original diagram pathway when it is still eligible.
     # All other pathways keep their existing order and validation rules.
     possibilities = guidance["possibilities"]
-    if any(p.get("possibility_id") == "B5_CH2_ST3_C6_P1_P1" for p in possibilities):
-        possibilities = sorted(possibilities, key=lambda p: p.get("possibility_id") != "B5_CH2_ST3_C6_P1_P1")
+    if any(registered(p) for p in possibilities):
+        possibilities = sorted(possibilities, key=lambda p: not registered(p))
     for possibility in possibilities:
         level = possibility.get("difficulty")
         ids = possibility.get("archetype_ids") or []
@@ -85,6 +86,11 @@ def main():
                 break
             batch_size = min(1 if level == "S4" else 5, limit - saved_total, len(remaining))
             selected = remaining[:batch_size]
+            # Do not spend generation tokens on known deterministic diagrams.
+            # Isolate registered visual paths from ordinary text batches.
+            if registered({"possibility_id":selected[0]}):
+                selected=[selected[0]]
+                batch_size=1
             env = {**os.environ,
                    "QUESTION_DIFFICULTY": level,
                    "QUESTION_COUNT": str(batch_size),
@@ -184,3 +190,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
