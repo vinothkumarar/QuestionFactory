@@ -22,6 +22,7 @@ from Engine.quality.semantic_validator import SemanticValidator
 from Engine.quality.difficulty_validator import DifficultyValidator
 from Engine.quality.archetype_validator import ArchetypeValidator
 from Engine.integration.independent_answer_review import verify_questions
+from Engine.integration.biology_neet_profile import biology_neet_context
 from Engine.integration.reasoning_uniqueness import find_reasoning_duplicates
 from catalog_generator.candidate_format import normalize_reasoning_metadata, missing_or_invalid_fields, option_errors
 from catalog_generator.answer_option_balance import balance_answer_position
@@ -178,6 +179,7 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
     if biology:
         prompt = prompt.replace("one mathematically correct option", "one biologically correct or best option").replace("a clear worked explanation", "a concise biologically accurate explanation")
         prompt += "\n" + " BIOLOGY / NEET academic profile (apply only to Biology; this overrides generic mathematical examples, not the quality requirements): use the exact canonical subtopic and established NCERT Class XI/XII syllabus-level biology, without pretending a textbook passage has been fetched or verified. S1: factual recall, terminology, direct identification or direct concept; S2: compare, classify, connect structure/function or explain a standard mechanism; S3: evaluate multiple statements, interpret defined data, sequence mechanisms, apply inheritance or synthesize related facts; S4: genuinely demanding inference from in-scope evidence, unfamiliar but syllabus-level scenarios, complex mechanism or genetic reasoning. Difficulty depends on reasoning, not length, number of statements or format. Search for meaningful direct MCQ, statement evaluation, assertion/reason, matching, sequence, fill/incorrect selection, and appropriate diagram/data interpretation patterns, only where academically justified. All assessed answers must remain four-option single-best-choice. Do not force numerical calculations, artificial S4, or advanced university knowledge. Distinguish biological facts, conditions and exceptions precisely; no invented facts or purported NCERT quotes. For a genuinely image-dependent possibility, record it as a separate coverage gap needing a verified visual asset; do not manufacture a text-only surrogate or reference a missing figure. Preserve text-only graph/table interpretations when all required data are given explicitly. Biology quality gate: never describe growth or reproduction as universal defining properties of individual living organisms; distinguish dormancy, sterility, external accretion, cell-free metabolic reactions and host-dependent acellular viruses. Do not confuse individual response with inherited evolutionary adaptation. For heart conduction, P wave is atrial depolarization; PR interval includes atrial-to-ventricular conduction and AV nodal delay, not AV delay alone; use supplied simplified physiological assumptions, avoid clinical ECG diagnoses, multi-lead analysis, pharmacology or unsupported escape-rhythm predictions. For genetics, state complete dominance, independent assortment where relevant, equal segregation and random fertilisation, and distinguish filial generations from generic offspring. S4 may use inverse inference, conditional probability, constrained scenarios or evidence integration within the named ST; never import linkage, pedigrees, epistasis or clinical material belonging to sibling STs merely to create S4. Check semantic sibling overlap, not just literal matching; keep directly assessed biological reasoning within the ST. If no defensible S4 exists, explicitly record not justified instead of requiring it. Never convert an image-dependent task into a misleading text-only one; verified original diagram templates must be linked and independently checked before publication." + "\nGenerate a question only if fully answerable with its text and options. No references to unseen figures, diagrams, charts or images. For matching and sequences give all labelled items and unique permutations as the four options; for assertion/reason give the conventional four truth/explanation choices. For multi-statement items explicitly identify which statements are correct and why in the explanation. Do not assume a format automatically makes a question more difficult.\n"
+        prompt += biology_neet_context(code)
     catalog_guided=os.environ.get("CATALOG_GUIDED", "false").lower() in ("true", "1", "yes")
     if catalog_guided:
         from catalog_generator.catalog_selection import (
@@ -377,7 +379,8 @@ Return ONLY a JSON array of objects with keys question_text, option_a, option_b,
                 print(json.dumps({"progress":"candidate_review_started","attempt":attempt,"candidate_index":candidate_locations[id(q)],"accepted":len(accepted_questions),"rejected":metrics["duplicates_rejected"]+metrics["answer_rejected"]+metrics["catalog_rejected"]+metrics["format_rejected"]}),flush=True)
                 try:
                     verify_questions(client,[visuals.review_payload(q)],subj["subject_name"],ch["chapter_name"],
-                        st["subtopic_name"],model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")))
+                        st["subtopic_name"],model=(os.environ.get("REVIEW_MODEL") or os.environ.get("OPENAI_MODEL","gpt-6.1-sol")),
+                        **({"subtopic_code":code,"difficulty":q.get("_catalog_target",{}).get("difficulty",level)} if biology else {}))
                 except (RuntimeError,ValueError) as exc:
                     metrics["answer_rejected"]+=1
                     retain_rejected(q,"answer_invalid",str(exc),attempt,candidate_locations[id(q)])
@@ -632,4 +635,5 @@ if __name__=="__main__":
     except Exception as ex:
         print("PILOT FAILED:",type(ex).__name__,str(ex),file=sys.stderr)
         sys.exit(1)
+
 
