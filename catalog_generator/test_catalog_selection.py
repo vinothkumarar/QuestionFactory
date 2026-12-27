@@ -1,6 +1,7 @@
 """No-network, no-credit checks for catalog guidance and dry-run wiring."""
 import unittest
 from catalog_generator.test_neet_quality import ReviewTest
+from catalog_generator.test_neet_visuals import NeetVisualTests
 from unittest.mock import patch
 from catalog_generator.catalog_selection import build_catalog_guidance, select_targets, check_target_identity, assess_saturation, numeric_only_sibling
 

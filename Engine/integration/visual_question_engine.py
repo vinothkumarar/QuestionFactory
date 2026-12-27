@@ -9,7 +9,9 @@ import hashlib
 import urllib.error
 from copy import deepcopy
 from Engine.integration import biology_visual_templates as bio
-from Engine.integration.visual_template_assets import TEMPLATES
+from Engine.integration.visual_template_assets import TEMPLATES as ORIGINAL_TEMPLATES
+from Engine.integration.biology_neet_visual_assets import NEET_VISUALS
+TEMPLATES={**ORIGINAL_TEMPLATES,**NEET_VISUALS}
 
 BUCKET=bio.BUCKET
 validate_bucket=bio.validate_bucket
@@ -69,3 +71,4 @@ def upload(base,key,pid):
 
 def save_rpc(pid):
     return "rpc/save_biology_visual_question_atomic" if pid==bio.TARGET else "rpc/save_registered_visual_question_atomic"
+
