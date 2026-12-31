@@ -1,7 +1,7 @@
 // Mount inside the authenticated STAGING admin portal with its existing
 // Supabase client. No hardcoded keys, credentials, browser token storage or
 // automatic connection to production.
-const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release','prepare_delivery','airx_manifest_preview']);
+const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release','prepare_delivery','airx_manifest_preview','attach_airx_native']);
 export function createReleaseClient(supabase){
   if(!supabase?.auth?.getSession||!supabase?.functions?.invoke)throw Error('Authenticated staging client required');
   return async(action,payload={})=>{
@@ -106,10 +106,13 @@ export function mountManifestPanel(root,supabase){
  const ids=make('textarea');ids.required=true;ids.placeholder='One approved candidate UUID per line, in paper order';ids.rows=5;
  const submit=make('button','Prepare private manifest');submit.type='submit';
  const preview=make('button','Check AIR-X draft manifest');preview.type='button';
+ const attach=make('button','Attach to empty CUSTOM draft');attach.type='button';
+ const marks=make('input');marks.type='number';marks.value='4';marks.min='0.01';marks.max='1000';marks.step='any';
+ const negative=make('input');negative.type='number';negative.value='1';negative.min='0';negative.max='1000';negative.step='any';
  const label=(t,input)=>{const n=make('label',t+' ');n.append(input);return n;};
  let busy=false;
- async function run(fn){if(busy)return;busy=true;submit.disabled=true;preview.disabled=true;
-  try{await fn();}catch(e){status.textContent=e.message||'Operation not completed.';}finally{busy=false;submit.disabled=false;preview.disabled=false;}}
+ async function run(fn){if(busy)return;busy=true;submit.disabled=true;preview.disabled=true;attach.disabled=true;
+  try{await fn();}catch(e){status.textContent=e.message||'Operation not completed.';}finally{busy=false;submit.disabled=false;preview.disabled=false;attach.disabled=false;}}
  form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
   const candidate_ids=ids.value.trim().split(/\s+/).filter(Boolean);
   if(!doc.defaultView.confirm('Prepare this private paper? No student questions will be published.'))return;
@@ -122,6 +125,13 @@ export function mountManifestPanel(root,supabase){
   if(r.preview_only!==true||r.student_visible!==false||!Array.isArray(r.questions))throw Error('Unexpected preview response.');
   status.textContent='Validated draft manifest: '+r.questions.length+' private questions. No exam modification.';
  }));
- form.append(label('Channel',channel),make('br'),label('Scope UUID',scope),make('br'),label('Candidate IDs',ids),make('br'),submit,preview);
+ attach.addEventListener('click',()=>run(async()=>{
+  if(channel.value!=='airx')throw Error('Choose AIR-X draft.');
+  if(!doc.defaultView.confirm('Attach this immutable EIB paper to an empty CUSTOM staging draft? This does not announce or enable the exam.'))return;
+  const r=await invoke('attach_airx_native',{exam_id:scope.value.trim(),marks:Number(marks.value),negative_marks:Number(negative.value)});
+  if(r.state!=='draft'||r.student_visible!==false)throw Error('Unexpected attach response.');
+  status.textContent='Attached '+r.question_count+' EIB questions to the native draft. No student release.';
+ }));
+ form.append(label('Channel',channel),make('br'),label('Scope UUID',scope),make('br'),label('Candidate IDs',ids),make('br'),label('Correct marks',marks),label('Negative marks',negative),make('br'),submit,preview,attach);
  root.replaceChildren(title,status,form);
 }
