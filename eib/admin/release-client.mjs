@@ -1,7 +1,7 @@
 // Mount inside the authenticated STAGING admin portal with its existing
 // Supabase client. No hardcoded keys, credentials, browser token storage or
 // automatic connection to production.
-const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release']);
+const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release','prepare_delivery','airx_manifest_preview']);
 export function createReleaseClient(supabase){
   if(!supabase?.auth?.getSession||!supabase?.functions?.invoke)throw Error('Authenticated staging client required');
   return async(action,payload={})=>{
@@ -92,4 +92,36 @@ export function mountReleasePanel(root,supabase){
   });});
   form.append(action,fields,submit);controls.append(form);root.replaceChildren(heading,message,refresh,table,detail,controls);renderFields();
   return {refresh:()=>locked(list)};
+}
+
+// Separate staging-only panel: select already approved candidate UUIDs in
+// desired paper order. No automatic generation, publication or session creation.
+export function mountManifestPanel(root,supabase){
+ const invoke=createReleaseClient(supabase),doc=root.ownerDocument;
+ const make=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+ const title=make('h2','Prepare private EIB paper'),status=make('p','No student release. Use an existing staging scope.');status.setAttribute('role','status');
+ const form=make('form'),channel=make('select');
+ for(const v of ['premium','airx']){const o=make('option',v==='premium'?'Premium practice':'AIR-X draft');o.value=v;channel.append(o);}
+ const scope=make('input');scope.required=true;scope.placeholder='Existing session or exam UUID';
+ const ids=make('textarea');ids.required=true;ids.placeholder='One approved candidate UUID per line, in paper order';ids.rows=5;
+ const submit=make('button','Prepare private manifest');submit.type='submit';
+ const preview=make('button','Check AIR-X draft manifest');preview.type='button';
+ const label=(t,input)=>{const n=make('label',t+' ');n.append(input);return n;};
+ let busy=false;
+ async function run(fn){if(busy)return;busy=true;submit.disabled=true;preview.disabled=true;
+  try{await fn();}catch(e){status.textContent=e.message||'Operation not completed.';}finally{busy=false;submit.disabled=false;preview.disabled=false;}}
+ form.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
+  const candidate_ids=ids.value.trim().split(/\s+/).filter(Boolean);
+  if(!doc.defaultView.confirm('Prepare this private paper? No student questions will be published.'))return;
+  const r=await invoke('prepare_delivery',{channel:channel.value,scope_id:scope.value.trim(),candidate_ids});
+  status.textContent='Private manifest prepared: '+String(r.question_count??'')+' questions. Student delivery remains disabled.';
+ });});
+ preview.addEventListener('click',()=>run(async()=>{
+  if(channel.value!=='airx')throw Error('Choose AIR-X draft.');
+  const r=await invoke('airx_manifest_preview',{exam_id:scope.value.trim()});
+  if(r.preview_only!==true||r.student_visible!==false||!Array.isArray(r.questions))throw Error('Unexpected preview response.');
+  status.textContent='Validated draft manifest: '+r.questions.length+' private questions. No exam modification.';
+ }));
+ form.append(label('Channel',channel),make('br'),label('Scope UUID',scope),make('br'),label('Candidate IDs',ids),make('br'),submit,preview);
+ root.replaceChildren(title,status,form);
 }
