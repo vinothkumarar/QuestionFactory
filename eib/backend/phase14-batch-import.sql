@@ -5,6 +5,33 @@ do $$begin
  if (select premium_delivery_enabled from eib_private.delivery_control where singleton) is distinct from false then
   raise exception 'student delivery must remain disabled'; end if;
 end $$;
+-- Use authoritative source revision when present; otherwise fingerprint the exact
+-- current JSONB content inside EIB, never update CIRE or invent source_sha.
+create function eib_private.catalog_revision(p_source_sha text,p_catalog jsonb)
+returns text language sql immutable security invoker set search_path='' as $$
+ select case when nullif(btrim(p_source_sha),'') is not null then p_source_sha
+  when p_catalog is not null then 'content-sha256:'||encode(sha256(convert_to(p_catalog::text,'UTF8')),'hex') else null end
+$$;
+revoke all on function eib_private.catalog_revision(text,jsonb) from public,anon,authenticated;
+grant execute on function eib_private.catalog_revision(text,jsonb) to service_role;
+-- Keep existing EIB release/delivery revalidation consistent with the same
+-- fallback (not a source permission or automatic mapping approval).
+create or replace function eib_private.current_catalog_path(p_candidate uuid)
+returns boolean language sql stable security invoker set search_path='' as $$
+ select coalesce((select count(*)=1
+   from eib_private.candidates c
+   join public.subtopics s on s.code=c.subtopic_code and s.is_master_active is true
+   join public.question_cire_catalog cat on cat.subtopic_code=c.subtopic_code and cat.subtopic_id=s.id
+     and eib_private.catalog_revision(cat.source_sha,cat.catalog)=c.catalog_revision and cat.catalog->'_cire_review'->>'status'='active'
+   cross join lateral jsonb_array_elements(case when jsonb_typeof(cat.catalog->'concepts')='array' then cat.catalog->'concepts' else '[]'::jsonb end) co
+   cross join lateral jsonb_array_elements(case when jsonb_typeof(co->'patterns')='array' then co->'patterns' else '[]'::jsonb end) qp
+   cross join lateral jsonb_array_elements(case when jsonb_typeof(qp->'possibilities')='array' then qp->'possibilities' else '[]'::jsonb end) p
+   where c.id=p_candidate and p->>'id'=c.possibility_id
+     and lower(coalesce(p->>'status','')) not in ('rejected','disabled','archived','deprecated','inactive','retired','deleted','needs_correction','invalid','blocked','quarantined')),false)
+$$;
+revoke all on function eib_private.current_catalog_path(uuid) from public,anon,authenticated;
+grant execute on function eib_private.current_catalog_path(uuid) to service_role;
+
 create table eib_private.batch_import_provenance(
  reference_id text not null references eib_private.source_approvals(reference_id),
  draft_id text not null check(length(btrim(draft_id)) between 1 and 200),
@@ -24,7 +51,7 @@ create function public.eib_owner_batch(p_actor uuid,p_mode text,p_rows jsonb)
 returns jsonb language plpgsql security invoker set search_path='' as $fn$
 declare
  item jsonb; opts jsonb; blockers text[]; output jsonb:='[]'; result jsonb; rownum int:=0;
- ref text; did text; code text; diff text; pid text; rev text; choice text; qtext text; norm text;
+ ref text; did text; v_code text; diff text; pid text; rev text; choice text; qtext text; norm text;
  sid uuid; cat jsonb; live_rev text; paths jsonb; matches int; total_matches int; sha text; existing eib_private.batch_import_provenance%rowtype;
  ready int:=0; repeated int:=0; imported int:=0; cid uuid; valid_rows jsonb:='[]'; r jsonb; answer_idx int;
 begin
@@ -50,14 +77,14 @@ begin
   if jsonb_typeof(item) is distinct from 'object' then
    output:=output||jsonb_build_array(jsonb_build_object('row',rownum,'blockers',array['invalid_row'],'state','blocked'));continue;
   end if;
-  ref:=item->>'reference_id';did:=item->>'draft_id';code:=item->>'subtopic_code';diff:=item->>'target_difficulty';
+  ref:=item->>'reference_id';did:=item->>'draft_id';v_code:=item->>'subtopic_code';diff:=item->>'target_difficulty';
   pid:=item->>'possibility_id';rev:=item->>'catalog_revision';choice:=item->>'correct_option';qtext:=item->>'question_text';
   sha:=encode(sha256(convert_to(item::text,'UTF8')),'hex');
   norm:=lower(regexp_replace(btrim(qtext),'[[:space:]]+',' ','g'));
   opts:=jsonb_build_array(item->'option_a',item->'option_b',item->'option_c',item->'option_d');
   if jsonb_typeof(item->'draft_id') is distinct from 'string' or coalesce(length(btrim(did)),0) not between 1 and 200
     or jsonb_typeof(item->'reference_id') is distinct from 'string' or coalesce(length(btrim(ref)),0) not between 1 and 200 then blockers:=array_append(blockers,'invalid_identity');end if;
-  if code is null or code !~ '^[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+$' then blockers:=array_append(blockers,'invalid_subtopic');end if;
+  if v_code is null or v_code !~ '^[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+$' then blockers:=array_append(blockers,'invalid_subtopic');end if;
   if diff is null or diff not in ('S1','S2','S3','S4') or item->>'question_type' is distinct from 'MCQ'
     or item->>'content_type' is distinct from 'original_pyq_inspired' then blockers:=array_append(blockers,'invalid_type_or_difficulty');end if;
   if jsonb_typeof(item->'question_text') is distinct from 'string' or coalesce(length(btrim(qtext)),0) not between 10 and 12000
@@ -75,11 +102,11 @@ begin
   if not found then blockers:=array_append(blockers,'source_not_cleared');end if;
 
   if p_mode='import' then
-   select s.id into sid from public.subtopics s where s.code=code and s.is_master_active is true for share;
-   if sid is not null then select c.catalog,c.source_sha into cat,live_rev from public.question_cire_catalog c where c.subtopic_code=code and c.subtopic_id=sid for share;end if;
+   select s.id into sid from public.subtopics s where s.code=v_code and s.is_master_active is true for share;
+   if sid is not null then select c.catalog,eib_private.catalog_revision(c.source_sha,c.catalog) into cat,live_rev from public.question_cire_catalog c where c.subtopic_code=v_code and c.subtopic_id=sid for share;end if;
   else
-   select s.id into sid from public.subtopics s where s.code=code and s.is_master_active is true;
-   if sid is not null then select c.catalog,c.source_sha into cat,live_rev from public.question_cire_catalog c where c.subtopic_code=code and c.subtopic_id=sid;end if;
+   select s.id into sid from public.subtopics s where s.code=v_code and s.is_master_active is true;
+   if sid is not null then select c.catalog,eib_private.catalog_revision(c.source_sha,c.catalog) into cat,live_rev from public.question_cire_catalog c where c.subtopic_code=v_code and c.subtopic_id=sid;end if;
   end if;
   if sid is null then blockers:=array_append(blockers,'master_topic_unavailable');
   elsif cat is null or cat->'_cire_review'->>'status' is distinct from 'active' then blockers:=array_append(blockers,'catalog_unavailable');
@@ -107,7 +134,7 @@ begin
    if found then
     if existing.payload_sha=sha then
      repeated:=repeated+1;
-     output:=output||jsonb_build_array(jsonb_build_object('row',rownum,'draft_id',did,'subtopic_code',code,'state','already_imported','candidate_id',existing.candidate_id,'blockers','[]'::jsonb,'paths',paths,'catalog_revision',live_rev));continue;
+     output:=output||jsonb_build_array(jsonb_build_object('row',rownum,'draft_id',did,'subtopic_code',v_code,'state','already_imported','candidate_id',existing.candidate_id,'blockers','[]'::jsonb,'paths',paths,'catalog_revision',live_rev));continue;
     else blockers:=array_append(blockers,'draft_identity_conflict');end if;
    end if;
    if exists(select 1 from eib_private.candidates c where md5(lower(regexp_replace(btrim(c.question),'[[:space:]]+',' ','g')))=md5(norm))
@@ -118,7 +145,7 @@ begin
   if cardinality(blockers)=0 then
    ready:=ready+1;valid_rows:=valid_rows||jsonb_build_array(jsonb_build_object('item',item,'sha',sha));
   end if;
-  result:=jsonb_build_object('row',rownum,'draft_id',left(coalesce(did,''),200),'subtopic_code',left(coalesce(code,''),100),'state',case when cardinality(blockers)=0 then 'ready_for_private_import' else 'blocked' end,
+  result:=jsonb_build_object('row',rownum,'draft_id',left(coalesce(did,''),200),'subtopic_code',left(coalesce(v_code,''),100),'state',case when cardinality(blockers)=0 then 'ready_for_private_import' else 'blocked' end,
     'blockers',to_jsonb(blockers),'paths',paths,'catalog_revision',live_rev,'academic_review_required',true,'publish_authorized',false);
   output:=output||jsonb_build_array(result);
  end loop;
