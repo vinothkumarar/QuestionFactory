@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b2JJ7k8ZAeWWODHKJBUsovdpYz+DqMVvglSI6nzG/iM=' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://phevtxnkwgcutokyujsi.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Exam-Hub | EIB Owner Pilot</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18314b;background:#f3f6fa;font-size:16px;line-height:1.55}*{box-sizing:border-box}body{margin:0}header{background:#18314b;color:white;padding:20px 5vw;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#dce8ff}main{max-width:1040px;margin:32px auto;padding:0 20px}section{background:#fff;border:1px solid #dce4ee;border-radius:12px;padding:24px;margin-bottom:18px}h1,h2{margin:0 0 12px;line-height:1.2}h1{font-size:26px}h2{font-size:20px}p{margin:8px 0 16px}button{background:#245aa2;border:0;border-radius:7px;color:#fff;padding:10px 15px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.55;cursor:wait}input{max-width:100%;margin:12px 0}small{color:#56697a}table{border-collapse:collapse;width:100%;margin-top:16px;font-size:14px}td,th{text-align:left;border-bottom:1px solid #dce4ee;padding:10px;vertical-align:top;overflow-wrap:anywhere}th{background:#f6f8fc}#results{overflow:auto}[hidden]{display:none!important}.status{padding:12px;background:#f1f5fa;border-radius:6px}.note{color:#6e4d16}@media(max-width:650px){main{margin:20px auto;padding:0 12px}section{padding:16px}header{padding:16px}}
+</style></head><body><header><strong>Exam-Hub · Admin</strong><a href="/admin-test/index.html">Back to Unified Admin Portal</a></header>
+<main><h1>Exam Intelligence Bank</h1><p>Private owner pilot · PYQ-inspired original questions</p>
+<section><h2>Owner access</h2><p id="status" class="status" role="status">Verify your existing Exam-Hub administrator session.</p><button id="verify">Verify owner access</button><div id="candidate-list"></div></section>
+<section id="drafts" hidden><h2>Batch draft preflight</h2><p>Choose a private original-draft JSON file. Validation runs locally and does not upload questions or write to Supabase.</p><input type="file" id="file" accept=".json,application/json"><div id="summary" role="status"></div><div id="results"></div></section>
+<section><h2>Delivery controls</h2><p>Student delivery is disabled. Source permission, current CIRE revision and academic/originality review are required before any release.</p><small>No generation requests, approval controls or student access are enabled on this page.</small></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script type="module">
+// Mount on the trusted Exam-Hub admin origin using the EXISTING authenticated
+// Supabase client. No new login, no token copying or storage, no write controls.
+export function createOwnerPilotClient(supabase){
+ if(!supabase?.auth?.getSession||!supabase?.functions?.invoke)throw Error('Existing admin session required.');
+ return async()=>{
+  const {data,error}=await supabase.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error||!token)throw Error('Sign in using the existing Exam-Hub administrator account.');
+  const result=await supabase.functions.invoke('eib-owner-pilot',{
+   body:{action:'list',payload:{}},headers:{Authorization:'Bearer '+token}
+  });
+  if(result.error||!Array.isArray(result.data))throw Error('Owner verification failed. No data shown.');
+  return result.data;
+ };
+}
+export function mountOwnerPilot(root,supabase){
+ const read=createOwnerPilotClient(supabase),doc=root.ownerDocument;
+ const node=(tag,text)=>{const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
+ const title=node('h2','EIB — owner pilot'),status=node('p','Student delivery disabled. Verify your existing administrator session.');
+ const button=node('button','Verify owner access'),table=node('div');button.type='button';status.setAttribute('role','status');
+ button.addEventListener('click',async()=>{
+  if(button.disabled)return;button.disabled=true;table.replaceChildren();status.textContent='Verifying…';
+  try{
+   const rows=await read();
+   status.textContent='Owner access verified. '+rows.length+' private candidates returned. No student delivery.';
+   if(rows.length){const t=node('table'),hr=node('tr');for(const label of ['Subtopic','Reference','Status'])hr.append(node('th',label));t.append(hr);
+    for(const row of rows){const tr=node('tr');for(const v of [row.subtopic_code,row.reference_id,row.state])tr.append(node('td',String(v??'—')));t.append(tr);}table.append(t);}
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ });
+ root.replaceChildren(title,status,button,table);
+}
+
+// Structural checks only. Never marks a candidate approved, imported or publishable.
+const normal=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+const valid=(x,max)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
+const code=/^[ABCPU][0-9]+_CH[0-9]+_ST[0-9]+$/;
+export function preflightDraftBatch(input){
+ if(!input||Array.isArray(input)||typeof input!=='object'||!valid(input.reference_id,200)||
+ !Array.isArray(input.questions)||input.questions.length<1||input.questions.length>200)
+  throw Error('Expected a reference ID and 1–200 original draft questions.');
+ const ids=new Map(),texts=new Map();
+ for(const q of input.questions){if(!q||typeof q!=='object'||Array.isArray(q))continue;
+  if(valid(q.draft_id,200))ids.set(normal(q.draft_id),(ids.get(normal(q.draft_id))||0)+1);
+  if(valid(q.question_text,12000))texts.set(normal(q.question_text),(texts.get(normal(q.question_text))||0)+1);
+ }
+ return input.questions.map((q,i)=>{
+  const row=q&&typeof q==='object'&&!Array.isArray(q)?q:{};
+  const errors=[],notes=[];
+  if(!valid(row.draft_id,200))errors.push('Missing draft ID');else if(ids.get(normal(row.draft_id))>1)errors.push('Duplicate draft ID');
+  if(!valid(row.subtopic_code,100)||!code.test(row.subtopic_code))errors.push('Invalid subtopic code');
+  if(!['S1','S2','S3','S4'].includes(row.target_difficulty))errors.push('Invalid difficulty');
+  if(row.question_type!=='MCQ')errors.push('Only single-correct MCQs accepted');
+  if(!valid(row.question_text,12000)||row.question_text.trim().length<10)errors.push('Missing or invalid question');
+  else if(texts.get(normal(row.question_text))>1)errors.push('Duplicate question text');
+  const opts=['option_a','option_b','option_c','option_d'].map(k=>row[k]);
+  if(opts.some(v=>!valid(v,4000))||new Set(opts.filter(v=>valid(v,4000)).map(normal)).size!==4)errors.push('Four distinct nonempty options required');
+  if(!['A','B','C','D'].includes(row.correct_option))errors.push('Invalid correct option');
+  if(!valid(row.answer,4000))errors.push('Missing answer text');
+  else if(['A','B','C','D'].includes(row.correct_option)){
+   const expected=opts['ABCD'.indexOf(row.correct_option)];
+   if(valid(expected,4000)&&normal(expected)!==normal(row.answer))notes.push('Answer text differs from selected option; review needed');
+  }
+  if(!valid(row.explanation,16000)||row.explanation.trim().length<10)errors.push('Explanation required');
+  return {draft_id:valid(row.draft_id,200)?row.draft_id:'Row '+(i+1),
+    subtopic_code:valid(row.subtopic_code,100)?row.subtopic_code:'—',
+    structure:errors.length?'needs_correction':'structure_pass',
+    errors,notes,source_state:'not_verified',cire_state:'not_verified',academic_state:'not_verified',
+    duplicate_bank_state:'not_verified',import_authorized:false,publish_authorized:false};
+ });
+}
+
+const $=id=>document.getElementById(id),status=$('status'),btn=$('verify');
+const node=(tag,v)=>{const e=document.createElement(tag);e.textContent=v;return e;};
+let authorized=false,epoch=0;
+function clear(){authorized=false;$('drafts').hidden=true;$('candidate-list').replaceChildren();$('results').replaceChildren();$('summary').textContent='';$('file').value='';}
+if(location.origin!=='https://exam-hub.in'||!window.supabase){btn.disabled=true;status.textContent='Open this page on the trusted Exam-Hub domain. If the auth library did not load, reload the page.';}
+else{
+const client=window.supabase.createClient('https://phevtxnkwgcutokyujsi.supabase.co','sb_publishable_I44PXUxskj3FQ4gomaiPHg_0U1TrRNJ',{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+const read=createOwnerPilotClient(client);
+let rememberedUser;
+client.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id??null;const changed=rememberedUser!==undefined&&id!==rememberedUser;rememberedUser=id;if(event==='SIGNED_OUT'||changed){epoch++;clear();status.textContent='Verify your current administrator session.';}});
+btn.addEventListener('click',async()=>{if(btn.disabled)return;clear();const e=++epoch;btn.disabled=true;status.textContent='Verifying owner access…';
+try{const rows=await read();if(e!==epoch)return;authorized=true;status.textContent='Owner access verified · '+rows.length+' private candidates · student delivery disabled.';
+if(rows.length){const t=node('table',''),h=node('tr','');for(const label of ['Subtopic','Reference','State'])h.append(node('th',label));t.append(h);for(const row of rows){const tr=node('tr','');for(const v of [row.subtopic_code,row.reference_id,row.state])tr.append(node('td',String(v??'—')));t.append(tr);}$('candidate-list').append(t);}$('drafts').hidden=false;
+}catch(err){if(e===epoch){clear();status.textContent=err.message+' Use the existing Unified Admin Portal to sign in.';}}finally{btn.disabled=false;}});
+$('file').addEventListener('change',async()=>{const file=$('file').files[0],e=epoch;$('results').replaceChildren();$('summary').textContent='';if(!authorized||!file)return;
+try{if(file.size>1024*1024)throw Error('File exceeds 1 MB.');const rows=preflightDraftBatch(JSON.parse(await file.text()));if(!authorized||e!==epoch)return;
+const pass=rows.filter(r=>r.structure==='structure_pass').length;
+$('summary').textContent=rows.length+' drafts · '+pass+' structure pass · '+(rows.length-pass)+' need correction · 0 authorized for import or release.';
+const t=node('table',''),h=node('tr','');for(const label of ['Draft ID','Subtopic','Structural check','Warnings / blockers','Release'])h.append(node('th',label));t.append(h);
+for(const row of rows){const tr=node('tr','');for(const v of [row.draft_id,row.subtopic_code,row.structure==='structure_pass'?'Pass':'Needs correction',[...row.errors,...row.notes,'Source, CIRE and academic review pending'].join(' · '),'Blocked'])tr.append(node('td',v));t.append(tr);}$('results').append(t);
+}catch(err){if(authorized&&e===epoch)$('summary').textContent='Preflight failed: '+err.message;}});
+}
+</script></body></html>
