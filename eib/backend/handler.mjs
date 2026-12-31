@@ -9,7 +9,9 @@ const fields = {
   create_candidate: ['reference_id','subtopic_code','possibility_id','catalog_revision','content_type','question','options','correct_index','explanation'],
   review: ['candidate_id','academic_evidence','originality_evidence','mapping_evidence','verdict'],
   approve_private_release: ['candidate_id','channel'],
-  revoke_release: ['candidate_id']
+  revoke_release: ['candidate_id'],
+  prepare_delivery: ['channel','scope_id','candidate_ids'],
+  airx_manifest_preview: ['exam_id']
 };
 const reply = (status, value) => new Response(JSON.stringify(value), {
   status,headers:{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'}
@@ -56,14 +58,18 @@ export function createHandler({url,anonKey,serviceKey,adminIds,fetcher=fetch}) {
       if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==required.length||
          !required.every(k=>Object.hasOwn(p,k))) return reply(400,{error:'invalid_fields'});
       if(required.some(k=>k==='correct_index'?!(Number.isInteger(p[k])&&p[k]>=0&&p[k]<=3):
+        k==='candidate_ids'?!(Array.isArray(p[k])&&p[k].length>=1&&p[k].length<=200&&p[k].every(v=>typeof v==='string'&&uuid.test(v))&&new Set(p[k].map(v=>v.toLowerCase())).size===p[k].length):
         k==='options'?!(Array.isArray(p[k])&&p[k].length===4&&p[k].every(v=>typeof v==='string'&&v.trim())):
         !(typeof p[k]==='string'&&p[k].trim()))) return reply(400,{error:'invalid_values'});
-      if(p.candidate_id&&!uuid.test(p.candidate_id)) return reply(400,{error:'invalid_candidate'});
+      if(['candidate_id','scope_id','exam_id'].some(k=>p[k]&&!uuid.test(p[k]))) return reply(400,{error:'invalid_candidate'});
       if(input.action==='create_candidate'&&p.content_type!=='original_pyq_inspired') return reply(400,{error:'original_only'});
       if(input.action==='review'&&!['pass','reject'].includes(p.verdict)) return reply(400,{error:'invalid_verdict'});
-      if(input.action==='approve_private_release'&&!['premium','airx'].includes(p.channel)) return reply(400,{error:'invalid_channel'});
-      const rpc=await read('/rest/v1/rpc/eib_admin_pilot',serviceKey,serviceKey,{method:'POST',
-        body:JSON.stringify({p_actor:id,p_action:input.action,p_payload:p})});
+      if(['approve_private_release','prepare_delivery'].includes(input.action)&&!['premium','airx'].includes(p.channel)) return reply(400,{error:'invalid_channel'});
+      if(input.action==='prepare_delivery'&&p.channel==='premium'&&p.candidate_ids.length>20)return reply(400,{error:'invalid_count'});
+      let rpcName='eib_admin_pilot',args={p_actor:id,p_action:input.action,p_payload:p};
+      if(input.action==='prepare_delivery'){rpcName='eib_prepare_delivery';args={p_actor:id,p_channel:p.channel,p_scope_id:p.scope_id,p_candidate_ids:p.candidate_ids};}
+      if(input.action==='airx_manifest_preview'){rpcName='eib_airx_manifest_preview';args={p_actor:id,p_exam_id:p.exam_id};}
+      const rpc=await read('/rest/v1/rpc/'+rpcName,serviceKey,serviceKey,{method:'POST',body:JSON.stringify(args)});
       return rpc.ok?reply(200,rpc.data):reply(rpc.status>=500?503:409,{error:'operation_not_completed'});
     } catch {return reply(503,{error:'service_unavailable'});}
   };
