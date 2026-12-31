@@ -1,0 +1,11 @@
+# EIB Phase 15 — source clearance, exact mapping and deterministic quality
+
+Verified source commit: 6fb2612f72e933137a3e6a43cbbd496b2ee4382e. CI passed: https://github.com/vinothkumarar/QuestionFactory/actions/runs/52942293297 (job 163911222639). 13 local Node tests passed; isolated database and browser regression passed including source approval/revocation, exact signature, quality-gated import and idempotency.
+
+Live migration `eib_phase15_source_quality_gate` applied. Edge `eib-owner-batch` version 2 ACTIVE with JWT verification, unauthenticated source_list HTTP 401.
+
+Live management preview: 3 rows, 3 deterministic answer checks verified, 0 ready, 3 blocked, 0 imported. Pilot official source record registered as pending; zero source approvals/review events, candidate/provenance/machine evidence/release records. No reproduction rights assumed. Explicit owner evidence is required for internal abstract pattern analysis only; absent evidence leave pending. P1_CH1_ST3 lacks active catalog. P1_CH1_ST6 and P5_CH2_ST2 have related paths but no exact reasoning signature, requiring precise qualified mapping. CIRE/QF unchanged. No automatic related assignment. Independent academic review and semantic originality review remain required; machine verification only covers the currently supported question rules, not arbitrary questions.
+
+15 private tables checked: RLS on, no anon/auth CRUD. 11 public EIB RPCs checked: no anon/auth execute; five student RPCs also inaccessible to service role. 11 existing native function signatures/hashes unchanged. Premium delivery disabled. No paid AI calls/new infrastructure. No production question import or publication.
+
+Manual deployment remaining: extract ExamHub-EIB-Batch-Admin-v2.zip; replace only public_html/admin-test/eib-batch-admin.html. Existing v1 compatible with new endpoint but does not show source controls. Verify signed-in owner access, source registry, the same pilot JSON, 3 verified / 3 blocked. Do not replace Unified Admin Portal or owner pilot. No student release.
