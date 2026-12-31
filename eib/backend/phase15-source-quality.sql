@@ -136,7 +136,7 @@ begin
     and eib_private.reasoning_signature(p)=signature;
    if exact_count=1 and rev is not null then
     label:='unique_exact_signature_match';
-    item:=item||jsonb_build_object('possibility_id',p_id,'catalog_revision',rev,'mapping_evidence','Unique exact ordered reasoning-signature match from deterministic verifier '+(quality->>'rule')+'. Independent review still required.');
+    item:=item||jsonb_build_object('possibility_id',p_id,'catalog_revision',rev,'mapping_evidence','Unique exact ordered reasoning-signature match from deterministic verifier '||(quality->>'rule')||'. Independent review still required.');
    elsif exact_count>1 then label:='ambiguous_signature_match';end if;
   end if;
   prepared:=prepared||jsonb_build_array(item);mapstates:=mapstates||jsonb_build_array(jsonb_build_object('mapping_status',label,'quality_verified',ok,'machine_review',quality-'signature'));
