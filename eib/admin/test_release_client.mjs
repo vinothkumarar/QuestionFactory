@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createReleaseClient} from './release-client.mjs';
+import {exactOriginCors} from '../backend/cors.mjs';
+const fake=(session={access_token:'student-auth-token'},error=null)=>{
+  const calls=[];return {calls,client:{auth:{getSession:async()=>({data:{session}})},functions:{invoke:async(name,options)=>{calls.push({name,options});return {data:{state:'approved_private'},error};}}}};
+};
+test('binds to fixed staging function, rechecks session, passes only own JWT',async()=>{const f=fake(),call=createReleaseClient(f.client);await call('review',{candidate_id:'id',verdict:'reject'});assert.equal(f.calls[0].name,'eib-admin-staging');assert.deepEqual(f.calls[0].options,{body:{action:'review',payload:{candidate_id:'id',verdict:'reject'}},headers:{Authorization:'Bearer student-auth-token'}});});
+test('missing session, invalid action and backend failure are rejected',async()=>{const f=fake(null);await assert.rejects(createReleaseClient(f.client)('list'));assert.equal(f.calls.length,0);await assert.rejects(createReleaseClient(fake().client)('student_questions'));await assert.rejects(createReleaseClient(fake(undefined,Error('denied')).client)('list'));});
+test('CORS restricted to configured HTTPS origin',async()=>{let calls=0;const h=exactOriginCors(async()=>{calls++;return Response.json({ok:true});},'https://stage.example.test');const req=(origin,method='POST')=>new Request('https://edge.example.test',{method,headers:origin?{origin}:{}});assert.equal((await h(req('https://evil.test'))).status,403);assert.equal(calls,0);const pre=await h(req('https://stage.example.test','OPTIONS'));assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-origin'),'https://stage.example.test');assert.equal(calls,0);const r=await h(req('https://stage.example.test'));assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'https://stage.example.test');assert.equal(calls,1);assert.equal((await h(req(null))).headers.get('access-control-allow-origin'),null);assert.throws(()=>exactOriginCors(()=>{},'*'));});
