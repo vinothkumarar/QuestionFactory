@@ -24,6 +24,7 @@ declare
   review jsonb;
   rel jsonb;
   cid uuid;
+  rejected_id uuid;
   out jsonb;
   denied boolean;
 begin
@@ -52,6 +53,12 @@ begin
   begin perform public.eib_admin_pilot(a,'review',review); exception when others then denied:=true; end;
   if not denied then raise exception 'self review accepted'; end if;
   perform public.eib_admin_pilot(b,'review',review);
+  out:=public.eib_admin_pilot(a,'create_candidate',payload||jsonb_build_object('question','Rejected synthetic question '||ref));
+  rejected_id:=(out->>'candidate_id')::uuid;
+  perform public.eib_admin_pilot(b,'review',review||jsonb_build_object('candidate_id',rejected_id,'verdict','reject'));
+  denied:=false;
+  begin perform public.eib_admin_pilot(a,'approve_private_release',rel||jsonb_build_object('candidate_id',rejected_id)); exception when others then denied:=true; end;
+  if not denied then raise exception 'rejected candidate accepted'; end if;
   denied:=false;
   begin perform public.eib_admin_pilot(b,'approve_private_release',rel); exception when others then denied:=true; end;
   if not denied then raise exception 'reviewer self-release accepted'; end if;
