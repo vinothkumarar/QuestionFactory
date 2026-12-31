@@ -101,3 +101,11 @@ jobs:
             export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           fi
           node eib/admin/test_owner_pilot_browser.cjs
+
+      - name: Phase 14 private batch import and duplicate gates
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase14-batch-import.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase14-ci-test.sql
+          node --test eib/backend/test_owner_batch.mjs
