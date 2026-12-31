@@ -115,3 +115,11 @@ jobs:
           export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || true)"
           if [ -z "$CHROMIUM_PATH" ]; then export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"; fi
           node eib/admin/test_batch_browser.cjs
+
+      - name: Phase 15 source clearance and checked-intake transaction
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase15-source-quality.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase15-ci-test.sql
+          node --test eib/backend/test_quality_rules.mjs eib/backend/test_owner_batch_v2.mjs
