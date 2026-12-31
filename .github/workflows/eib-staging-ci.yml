@@ -71,3 +71,20 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase10-ci-fixture.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase10-exam-fit-draft.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase10-ci-test.sql
+      - name: Phase 12 disabled owner pilot (separate disposable database)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'create database eib_phase12'
+          for f in ci-bootstrap.sql phase7-ci-fixture.sql migration-draft.sql phase7-delivery-draft.sql phase8-scoring-draft.sql phase9-ci-fixture.sql phase9-practice-draft.sql; do
+            # Roles are shared within a PostgreSQL instance; reuse them for this separate database.
+            if [ "$f" = ci-bootstrap.sql ]; then
+              sed '/^create role /d' "eib/backend/$f" | docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12
+            else
+              docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < "eib/backend/$f"
+            fi
+          done
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 -c "insert into public.profiles values ('77777777-7777-4777-8777-777777777777','super_admin',true)"
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase12-owner-pilot.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase12-ci-test.sql
+          node --test eib/backend/test_owner_pilot.mjs
