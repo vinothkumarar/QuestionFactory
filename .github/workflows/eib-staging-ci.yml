@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: EIB tests with no network or API keys
         run: |
-          node --test eib/backend/test_handler.mjs eib/backend/test_eligibility.mjs eib/admin/test_release_client.mjs eib/student/test_premium_practice.mjs
+          node --test eib/backend/test_handler.mjs eib/backend/test_eligibility.mjs eib/admin/test_release_client.mjs eib/student/test_premium_practice.mjs eib/student/test_premium_hub.mjs
           python3 -m unittest discover -s eib -p 'test_*.py'
           node eib/admin/test_ui.cjs
       - name: PostgreSQL 17 migration and transactional release tests
@@ -55,3 +55,11 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-ci-fixture.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-scoring-draft.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-ci-test.sql
+      - name: Phase 9 automatic practice, history and native AIR-X provenance
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase9-ci-fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase9-practice-draft.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase9-airx-native-draft.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase9-ci-test.sql
