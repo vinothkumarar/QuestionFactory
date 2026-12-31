@@ -12,7 +12,10 @@ const fields = {
   revoke_release: ['candidate_id'],
   prepare_delivery: ['channel','scope_id','candidate_ids'],
   airx_manifest_preview: ['exam_id'],
-  attach_airx_native: ['exam_id','marks','negative_marks']
+  attach_airx_native: ['exam_id','marks','negative_marks'],
+  review_exam_fit: ['candidate_id','exam_code','evidence'],
+  revoke_exam_fit: ['candidate_id','exam_code'],
+  jee_preflight: ['exam_id']
 };
 const reply = (status, value) => new Response(JSON.stringify(value), {
   status,headers:{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'}
@@ -69,10 +72,14 @@ export function createHandler({url,anonKey,serviceKey,adminIds,fetcher=fetch}) {
       if(input.action==='review'&&!['pass','reject'].includes(p.verdict)) return reply(400,{error:'invalid_verdict'});
       if(['approve_private_release','prepare_delivery'].includes(input.action)&&!['premium','airx'].includes(p.channel)) return reply(400,{error:'invalid_channel'});
       if(input.action==='prepare_delivery'&&p.channel==='premium'&&p.candidate_ids.length>20)return reply(400,{error:'invalid_count'});
+      if(['review_exam_fit','revoke_exam_fit'].includes(input.action)&&p.exam_code!=='JEE_MAIN')return reply(400,{error:'invalid_exam'});
       let rpcName='eib_admin_pilot',args={p_actor:id,p_action:input.action,p_payload:p};
       if(input.action==='prepare_delivery'){rpcName='eib_prepare_delivery';args={p_actor:id,p_channel:p.channel,p_scope_id:p.scope_id,p_candidate_ids:p.candidate_ids};}
       if(input.action==='airx_manifest_preview'){rpcName='eib_airx_manifest_preview';args={p_actor:id,p_exam_id:p.exam_id};}
       if(input.action==='attach_airx_native'){rpcName='eib_attach_airx_native';args={p_actor:id,p_exam_id:p.exam_id,p_marks:p.marks,p_negative_marks:p.negative_marks};}
+      if(input.action==='review_exam_fit'){rpcName='eib_review_exam_fit';args={p_actor:id,p_candidate_id:p.candidate_id,p_exam_code:p.exam_code,p_evidence:p.evidence};}
+      if(input.action==='revoke_exam_fit'){rpcName='eib_revoke_exam_fit';args={p_actor:id,p_candidate_id:p.candidate_id,p_exam_code:p.exam_code};}
+      if(input.action==='jee_preflight'){rpcName='eib_jee_preflight';args={p_actor:id,p_exam_id:p.exam_id};}
       const rpc=await read('/rest/v1/rpc/'+rpcName,serviceKey,serviceKey,{method:'POST',body:JSON.stringify(args)});
       return rpc.ok?reply(200,rpc.data):reply(rpc.status>=500?503:409,{error:'operation_not_completed'});
     } catch {return reply(503,{error:'service_unavailable'});}
