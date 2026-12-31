@@ -2,9 +2,68 @@
   "schema_version": 1,
   "note": "Discovery registry only. No permission or complete archive coverage is asserted. Individual documents require verification before analysis.",
   "sources": [
-    {"id":"jee-main-nta","exam":"JEE Main","authority":"NTA","url":"https://jeemain.nta.nic.in/2026/","policy_url":"https://nta.gov.in/policies/copyright/","availability":"selected official shift-wise papers","analysis_permission":"pending_review","target_years":[2022,2023,2024,2025,2026]},
-    {"id":"neet-nta","exam":"NEET UG","authority":"NTA","url":"https://neet.nta.nic.in/","policy_url":"https://nta.gov.in/policies/copyright/","availability":"official releases; individual paper availability must be verified","analysis_permission":"pending_review","target_years":[2022,2023,2024,2025,2026]},
-    {"id":"jee-advanced","exam":"JEE Advanced","authority":"Organising IIT / JAB","url":"https://jeeadv.ac.in/archive.html","policy_url":null,"availability":"official archive; individual document permission pending","analysis_permission":"pending_review","target_years":[2017,2018,2019,2020,2021,2022,2023,2024,2025,2026]},
-    {"id":"bitsat","exam":"BITSAT","authority":"BITS Pilani","url":"https://www.bitsadmission.com/FD/BITSAT_FAQs.html","policy_url":null,"availability":"official syllabus and pattern only; authority says it does not provide previous-year papers","analysis_permission":"pending_review","target_years":[]}
+    {
+      "id": "jee-main-nta",
+      "exam": "JEE Main",
+      "authority": "NTA",
+      "url": "https://jeemain.nta.nic.in/2026/",
+      "policy_url": "https://jeemain.nta.nic.in/copyright-policy/",
+      "availability": "selected official shift-wise papers",
+      "analysis_permission": "pending_review",
+      "target_years": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    {
+      "id": "neet-nta",
+      "exam": "NEET UG",
+      "authority": "NTA",
+      "url": "https://neet.nta.nic.in/",
+      "policy_url": "https://neet.nta.nic.in/copyright-policy/",
+      "availability": "official releases; individual paper availability must be verified",
+      "analysis_permission": "pending_review",
+      "target_years": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    {
+      "id": "jee-advanced",
+      "exam": "JEE Advanced",
+      "authority": "Organising IIT / JAB",
+      "url": "https://jeeadv.ac.in/archive.html",
+      "policy_url": null,
+      "availability": "official archive; individual document permission pending",
+      "analysis_permission": "pending_review",
+      "target_years": [
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    {
+      "id": "bitsat",
+      "exam": "BITSAT",
+      "authority": "BITS Pilani",
+      "url": "https://www.bitsadmission.com/FD/BITSAT_FAQs.html",
+      "policy_url": null,
+      "availability": "official syllabus and pattern only; authority says it does not provide previous-year papers",
+      "analysis_permission": "pending_review",
+      "target_years": []
+    }
   ]
 }
