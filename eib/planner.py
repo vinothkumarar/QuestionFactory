@@ -23,10 +23,18 @@ def canonical(value):
     return " ".join(value.casefold().split())
 
 def signature(obj):
-    values = tuple(obj.get(k) for k in SIGNATURE_FIELDS)
-    if not all(isinstance(v, str) and v.strip() for v in values):
+    givens, unknown, steps = (obj.get(k) for k in SIGNATURE_FIELDS)
+    if not all(isinstance(v, str) and v.strip() for v in (givens, unknown)):
         return None
-    return tuple(canonical(v) for v in values)
+    # Current CIRE rows store reasoning_steps as ordered JSON arrays;
+    # older exports use a single string. A one-step list is equivalent to
+    # a single string, but order and boundaries in multi-step lists matter.
+    if isinstance(steps, str):
+        steps = [steps]
+    if not isinstance(steps, list) or not steps or not all(
+            isinstance(v, str) and v.strip() for v in steps):
+        return None
+    return canonical(givens), canonical(unknown), tuple(canonical(v) for v in steps)
 
 def is_https(value):
     if not isinstance(value, str):
@@ -87,7 +95,8 @@ def plan(registry, references, patterns, catalog_rows):
         out = {"pattern_id":p["pattern_id"], "status":"blocked_invalid_pattern",
                "matched_possibility_ids":[], "generation_authorized":False}
         report.append(out)
-        if set(p) != FIELDS or not all(isinstance(p[k], str) and p[k].strip() for k in FIELDS):
+        if (set(p) != FIELDS or not all(isinstance(p[k], str) and p[k].strip()
+                for k in FIELDS - {"reasoning_steps"}) or signature(p) is None):
             continue
         if not CODE.fullmatch(p["subtopic_code"]) or p["difficulty"] not in LEVELS:
             continue
@@ -118,7 +127,9 @@ def plan(registry, references, patterns, catalog_rows):
         if len(matches) > 1:
             out["status"] = "review_ambiguous_catalog_match"
         elif not matches:
-            out["status"] = "review_potential_gap"
+            out["status"] = ("review_catalog_signature_structure"
+                             if any(signature(x) is None for x in possibilities)
+                             else "review_potential_gap")
         else:
             m = matches[0]
             if isinstance(m.get("id"), str) and m["id"]:
