@@ -1,7 +1,7 @@
 // Mount inside the authenticated STAGING admin portal with its existing
 // Supabase client. No hardcoded keys, credentials, browser token storage or
 // automatic connection to production.
-const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release','prepare_delivery','airx_manifest_preview','attach_airx_native']);
+const actions=new Set(['list','get_candidate','approve_reference','revoke_reference','create_candidate','review','approve_private_release','revoke_release','prepare_delivery','airx_manifest_preview','attach_airx_native','review_exam_fit','revoke_exam_fit','jee_preflight']);
 export function createReleaseClient(supabase){
   if(!supabase?.auth?.getSession||!supabase?.functions?.invoke)throw Error('Authenticated staging client required');
   return async(action,payload={})=>{
