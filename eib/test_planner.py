@@ -56,6 +56,18 @@ class TestPlanner(unittest.TestCase):
         self.assertEqual((r["generation_calls"],r["database_writes"]),(0,0))
     def test_operator_retained(self):
         self.assertEqual(self.status(pat={**P,"givens":"initial energy + loss fraction"}),"review_potential_gap")
+    def test_live_steps_array(self):
+        c=copy.deepcopy(C); c["catalog"]["concepts"][0]["patterns"][0]["possibilities"][0]["reasoning_steps"]=[P["reasoning_steps"]]
+        self.assertEqual(self.status(cat=c),"existing_match_has_question_codes")
+    def test_multistep_order(self):
+        c=copy.deepcopy(C); c["catalog"]["concepts"][0]["patterns"][0]["possibilities"][0]["reasoning_steps"]=["first","second"]
+        self.assertEqual(self.status(cat=c,pat={**P,"reasoning_steps":["first","second"]}),"existing_match_has_question_codes")
+        self.assertEqual(self.status(cat=c,pat={**P,"reasoning_steps":["second","first"]}),"review_potential_gap")
+    def test_malformed_catalog_signature_is_not_gap(self):
+        c=copy.deepcopy(C); c["catalog"]["concepts"][0]["patterns"][0]["possibilities"][0]["reasoning_steps"]=None
+        self.assertEqual(self.status(cat=c),"review_catalog_signature_structure")
+    def test_invalid_steps(self):
+        self.assertEqual(self.status(pat={**P,"reasoning_steps":[]}),"blocked_invalid_pattern")
     def test_duplicate_reference_id(self):
         with self.assertRaises(ValueError): plan(REG,[R,R],[P],[C])
 if __name__ == "__main__": unittest.main()
