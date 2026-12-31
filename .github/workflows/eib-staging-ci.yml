@@ -4,6 +4,7 @@ on:
     paths:
       - 'eib/backend/**'
       - 'eib/admin/**'
+      - 'eib/student/**'
       - '.github/workflows/eib-staging-ci.yml'
   workflow_dispatch:
 permissions:
@@ -30,7 +31,7 @@ jobs:
           persist-credentials: false
       - name: EIB tests with no network or API keys
         run: |
-          node --test eib/backend/test_handler.mjs eib/backend/test_eligibility.mjs eib/admin/test_release_client.mjs
+          node --test eib/backend/test_handler.mjs eib/backend/test_eligibility.mjs eib/admin/test_release_client.mjs eib/student/test_premium_practice.mjs
           python3 -m unittest discover -s eib -p 'test_*.py'
           node eib/admin/test_ui.cjs
       - name: PostgreSQL 17 migration and transactional release tests
@@ -47,3 +48,10 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-ci-fixture.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-delivery-draft.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-ci-test.sql
+      - name: Phase 8 private practice scoring and AIR-X ranking contract
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-ci-fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-scoring-draft.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase8-ci-test.sql
