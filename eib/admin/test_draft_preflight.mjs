@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {preflightDraftBatch} from './draft-preflight.mjs';
+const q={draft_id:'Q1',subtopic_code:'P1_CH1_ST3',target_difficulty:'S2',question_type:'MCQ',question_text:'Choose the correct dimension.',option_a:'A1',option_b:'B2',option_c:'C3',option_d:'D4',correct_option:'B',answer:'B2',explanation:'Reasoning demonstrates the correct dimension.'};
+const run=(rows)=>preflightDraftBatch({reference_id:'ref',reference_permission_status:'approved',questions:rows});
+test('structural pass never authorizes publication or import',()=>{const r=run([{...q,publish_authorized:true,mapping_state:'approved'}])[0];assert.equal(r.structure,'structure_pass');assert.equal(r.source_state,'not_verified');assert.equal(r.import_authorized,false);assert.equal(r.publish_authorized,false);});
+test('duplicate both rows rejected',()=>{const r=run([q,{...q,draft_id:'q1',question_text:'CHOOSE THE CORRECT DIMENSION.'}]);assert.ok(r.every(x=>x.errors.includes('Duplicate draft ID')&&x.errors.includes('Duplicate question text')));});
+test('invalid choice, missing explanation, invalid code, options',()=>{const r=run([{...q,subtopic_code:'bad',correct_option:'E',option_d:'A1',explanation:''}])[0];assert.equal(r.errors.length,4);});
+test('answer mismatch flagged without automatic rewrite',()=>{assert.equal(run([{...q,answer:'Different wording'}])[0].notes.length,1);});
+test('invalid or oversized batch rejected',()=>{for(const x of [null,{reference_id:'ref',questions:[]},{reference_id:'ref',questions:Array(201).fill(q)}])assert.throws(()=>preflightDraftBatch(x));});
