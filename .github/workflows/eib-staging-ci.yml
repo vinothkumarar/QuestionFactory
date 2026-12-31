@@ -40,3 +40,10 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/ci-bootstrap.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/migration-draft.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci -v author=11111111-1111-4111-8111-111111111111 -v reviewer=22222222-2222-4222-8222-222222222222 < eib/backend/staging-test.sql
+      - name: Phase 7 isolated delivery and AIR-X manifest tests
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-ci-fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-delivery-draft.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/phase7-ci-test.sql
