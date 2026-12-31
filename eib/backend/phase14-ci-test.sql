@@ -45,4 +45,25 @@ begin
  if not (r->'rows'->0->'blockers' ? 'duplicate_question_factory') then raise exception 'ordinary bank duplicate accepted';end if;
 end $test$;
 reset role;
+update public.question_cire_catalog set source_sha=null where subtopic_code='P1_CH1_ST1';
+set local role service_role;
+do $test$
+declare r jsonb;rev text; q jsonb; cid uuid;
+begin
+ select eib_private.catalog_revision(source_sha,catalog) into rev from public.question_cire_catalog where subtopic_code='P1_CH1_ST1';
+ if rev not like 'content-sha256:%' then raise exception 'fallback revision absent';end if;
+ q:=jsonb_build_object('reference_id','fixture-reference','draft_id','fingerprint-fixture','subtopic_code','P1_CH1_ST1','target_difficulty','S2','content_type','original_pyq_inspired','question_type','MCQ','question_text','A fresh synthetic fingerprint exercise.','option_a','one','option_b','two','option_c','three','option_d','four','correct_option','B','answer','two','explanation','Synthetic mathematical explanation.','possibility_id','fixture-path','catalog_revision',rev,'mapping_evidence','Synthetic owner-reviewed exact reasoning match.');
+ r:=public.eib_owner_batch('77777777-7777-4777-8777-777777777777','import',jsonb_build_array(q));
+ if r->>'imported_count'<>'1' then raise exception 'fallback intake failed %',r;end if;
+ select candidate_id into cid from eib_private.batch_import_provenance where draft_id='fingerprint-fixture';
+ if not eib_private.current_catalog_path(cid) then raise exception 'fallback current path failed';end if;
+end $test$;
+reset role;
+update public.question_cire_catalog set catalog=catalog||'{"changed":true}'::jsonb where subtopic_code='P1_CH1_ST1';
+set local role service_role;
+do $test$
+begin
+ if eib_private.current_catalog_path((select candidate_id from eib_private.batch_import_provenance where draft_id='fingerprint-fixture')) then raise exception 'changed content accepted old fingerprint';end if;
+end $test$;
+reset role;
 rollback;
