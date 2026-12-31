@@ -1,0 +1,14 @@
+# EIB Admin and exact QF selection pilot
+A static, isolated read-only admin preview. It deliberately imports a private generated report rather than including service credentials or live student data in browser code. No new live routes, database tables, access policies, or existing workflows are changed.
+
+1. From repository root, create private report: python3 -m eib.admin_report --checkpoint /private/eib-checkpoint.json --output /private/eib-report.json
+2. Open eib/admin/index.html locally and import report. Reference library, CIRE watchlist, examination observations and generation preflight support search/filter and CSV export. An optional private preflight JSON can be passed to admin_report --intents. Never put actual private reports into the public repository.
+3. For approved reference/academic mappings, run python3 -m eib.generation_preflight --input /private/targets.json --output /private/intents.json . Input contains references, targets, catalogs and progress. See synthetic tests for fields. Catalogs require Master identity verification; progress snapshot must be joined with the catalog version (synced_at/source_sha) in the same verified snapshot. The existing database progress view itself does not contain those two metadata fields. A stale or incomplete snapshot fails closed.
+4. eib.qf_selection_adapter.select_from_snapshot reuses the actual QF guidance builder and select_targets on a consistent offline snapshot using scoped overrides for its read-only loaders. It retains the existing QF same-QP/novelty, review, pending and coverage checks. Single-process offline test only, not a concurrent server component. Even a successful selection creates no dispatch or publication authorization.
+5. The existing examhub-catalog-generator workflow has a legacy reconciliation step that can spend credits and write reconciliation records even if dry_run is true. Do not dispatch this workflow for EIB. Isolated candidate output, authenticated reference and academic approvals, separate premium release authorization, durable idempotency, current coverage recheck, cost cap, and independent validation must be implemented and verified before enabling dispatch. Never use a browser flag as approval or copy the service key into HTML.
+
+Tests from repository root:
+- python3 -m unittest eib.test_planner eib.test_recheck eib.test_generation_preflight eib.test_admin_report eib.test_qf_selection_adapter -v
+- node eib/admin/test_ui.cjs (minimal DOM contract checks; not a real browser render)
+
+Preview limitations: no real time API, no production access control, no dispatch, no DB writes or scheduler. Browser layout not verified in this environment; local Chromium installation lacked its executable. The original exam wording, answer choices and diagrams are not stored or published. Existing premium plan and AIR-X must be verified server-side before a distinct EIB release is exposed.

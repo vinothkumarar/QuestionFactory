@@ -1,0 +1,13 @@
+# Phase 12 — private owner pilot (2026-12-31)
+
+The approved read-only pilot is installed in the existing Exam-Hub project. No existing profile role or website file was changed.
+
+- Migration: `eib_phase12_readonly_owner_pilot`, from tested commit c081dfdc43014fd1770ea26c8a4ddd30a3b1eca6. Seeds exactly one existing active super_admin in a private RLS-protected EIB allowlist, without embedding or exposing account IDs. Service role can read but cannot modify the allowlist.
+- Existing EIB admin RPC now verifies the allowlist, live active role and read-only list/get action before processing. Owner list, student rejection and write denial passed within the installation transaction under service_role.
+- Separate Edge function `eib-owner-pilot` v1 ACTIVE with JWT verification, server-side Auth verification and exact browser origin https://exam-hub.in. No custom secret configuration, no client privileged key, no existing function replacement. Unauthenticated live HTTP POST returned 401.
+- Isolated PostgreSQL and JS regression workflow passed: https://github.com/vinothkumarar/QuestionFactory/actions/runs/52928718330. Six new endpoint tests and three separate admin panel client tests passed.
+- Live checks: all 11 private EIB tables RLS enabled, zero student/anonymous table privileges; all 8 EIB public RPCs remain inaccessible to students; all 5 student RPCs have no service-role or student execution; Premium feature gate remains false. Nine content/activity tables empty. All 11 baseline native exam fingerprints unchanged.
+- Security advisor returned no EIB-specific findings among returned affected items. It also reported an unrelated public-table RLS finding; no unrelated production objects altered.
+- Owner panel: `eib/admin/owner-pilot-panel.mjs`, exported `mountOwnerPilot(root, supabase)` accepts existing signed-in admin Supabase client, with no new login or token storage. The panel is not mounted or deployed to the live website. To verify actual end-to-end Auth through the portal, mount the panel on the trusted origin, then sign in as the existing owner and click Verify owner access. Expected empty list. A student should be denied. Do not copy any token or service key into chat or source.
+
+Pending: real signed-in browser pilot, source permissions, current CIRE mapping, distinct independent reviewer identity/authorization and approved draft/release workflow. Do not promote students or relax separation of duties. No student grant restoration, source imports, real questions or AIR-X native changes until the appropriate later approval. No paid API usage or new infrastructure.

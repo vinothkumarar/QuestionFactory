@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "scope": "Non-reproducing preliminary academic observations only. Selected pages, not whole paper or frequency analysis. No original question text, options, diagrams or solutions stored. Not approved for generation.",
+  "reference": {
+    "reference_id": "jee-main-2026-apr02-s1",
+    "source_id": "jee-main-nta",
+    "exam": "JEE Main",
+    "year": 2026,
+    "document_id": "JEE Main BTech 2 April 2026 Shift 1",
+    "document_url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/202604092096865379.pdf",
+    "archive_url": "https://jeemain.nta.nic.in/2026/",
+    "verification_status": "official_document_identified",
+    "permission_status": "pending_review",
+    "permission_evidence": "Source policy requires review for intended internal commercial-project workflow; no clearance asserted."
+  },
+  "observations": [
+    {"locator":"Maths Q1","abstract_skill":"Combine finite-series identities and polynomial root-coefficient relations to infer parameters under integer constraints.","candidate_subtopic":"U2_CH3_ST3","state":"needs_multi_concept_mapping"},
+    {"locator":"Maths Q25","abstract_skill":"Relate a pair of definite integrals through function transformations; evaluate a numerical invariant.","candidate_subtopic":"U11_CH2_ST5","state":"needs_mapping_review"},
+    {"locator":"Physics Q26","abstract_skill":"Derive dimensions of a composite physical quantity using dimensional homogeneity and interpret the exponents.","candidate_subtopic":"P1_CH1_ST3","state":"catalog_missing_review"},
+    {"locator":"Physics Q27","abstract_skill":"Propagate instrument resolution limits through a derived power-law quantity and distinguish maximum uncertainty from statistical uncertainty.","candidate_subtopic":"P1_CH1_ST6","state":"existing_related_path_semantic_review"},
+    {"locator":"Physics Q29","abstract_skill":"Differentiate a time-dependent trajectory and connect translational quantities to rotational quantities using vector operations; assess multiple assertions.","candidate_subtopic":"P5_CH2_ST2","state":"existing_related_paths_multi_concept_review"}
+  ]
+}
