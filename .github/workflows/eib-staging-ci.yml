@@ -88,3 +88,16 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase12-owner-pilot.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase12-ci-test.sql
           node --test eib/backend/test_owner_pilot.mjs
+
+      - name: Phase 13 isolated owner page and offline batch checks
+        run: |
+          node --test eib/admin/test_owner_pilot_panel.mjs eib/admin/test_draft_preflight.mjs
+          npm install --no-save --no-package-lock playwright@1.62.1
+          curl -fsSL --max-time 30 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js' -o /tmp/eib-supabase.js
+          export EIB_SUPABASE_LIB=/tmp/eib-supabase.js
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROMIUM_PATH" ]; then
+            npx playwright install chromium
+            export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          fi
+          node eib/admin/test_owner_pilot_browser.cjs
