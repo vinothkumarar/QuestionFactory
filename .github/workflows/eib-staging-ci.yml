@@ -1,0 +1,42 @@
+name: EIB isolated staging validation
+on:
+  pull_request:
+    paths:
+      - 'eib/backend/**'
+      - 'eib/admin/**'
+      - '.github/workflows/eib-staging-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-test:
+    if: github.event_name == 'pull_request' && github.head_ref == 'eib/reference-coverage-pilot' || github.event_name == 'workflow_dispatch' && github.ref_name == 'eib/reference-coverage-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: eib_ci
+        options: >-
+          --health-cmd "pg_isready -U postgres -d eib_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: EIB tests with no network or API keys
+        run: |
+          node --test eib/backend/test_handler.mjs eib/backend/test_eligibility.mjs eib/admin/test_release_client.mjs
+          python3 -m unittest discover -s eib -p 'test_*.py'
+          node eib/admin/test_ui.cjs
+      - name: PostgreSQL 17 migration and transactional release tests
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/ci-bootstrap.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci < eib/backend/migration-draft.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_ci -v author=11111111-1111-4111-8111-111111111111 -v reviewer=22222222-2222-4222-8222-222222222222 < eib/backend/staging-test.sql
