@@ -109,3 +109,9 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase14-batch-import.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d eib_phase12 < eib/backend/phase14-ci-test.sql
           node --test eib/backend/test_owner_batch.mjs
+
+          node --test eib/admin/test_batch_client.mjs
+          export EIB_SUPABASE_LIB=/tmp/eib-supabase.js
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROMIUM_PATH" ]; then export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"; fi
+          node eib/admin/test_batch_browser.cjs
