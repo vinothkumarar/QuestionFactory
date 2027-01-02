@@ -1,7 +1,6 @@
 name: Entrance Exam Calendar
 on:
-  schedule:
-    - cron: '30 1,13 * * *'
+  # Automatic schedule paused; retain manual dispatch for future use.
   workflow_dispatch:
 permissions:
   contents: read
