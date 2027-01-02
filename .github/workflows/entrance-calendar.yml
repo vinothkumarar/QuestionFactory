@@ -1,0 +1,23 @@
+name: Entrance Exam Calendar
+on:
+  schedule:
+    - cron: '30 1,13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: entrance-calendar
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate
+        run: python3 -m unittest discover -s entrance-calendar -v
+      - name: Official source checks
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 entrance-calendar/worker.py
